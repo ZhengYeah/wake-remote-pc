@@ -28,7 +28,6 @@ QueueHandle_t wakeRequests = nullptr;
 QueueHandle_t wakeResults = nullptr;
 std::string deviceId;
 std::string hostname;
-std::string accessKey;
 std::string csrfToken;
 bool storageReady = false;
 bool apActive = false;
@@ -71,18 +70,12 @@ void sendMessage(int status, const char* message, const char* code = "") {
   sendJson(status, document);
 }
 
-bool authorize(bool mutation = false) {
-  if (!server.authenticate(ADMIN_USER, accessKey.c_str())) {
-    headers();
-    server.requestAuthentication(DIGEST_AUTH, "Wake Remote PC",
-                                 "Sign in as admin using the device key shown on the UART serial monitor.");
-    return false;
-  }
-  if (mutation && server.header("X-CSRF-Token") != csrfToken.c_str()) {
+bool validateMutation() {
+  if (server.header("X-CSRF-Token") != csrfToken.c_str()) {
     sendMessage(403, "The setup session expired. Reload the page and try again.", "csrf");
     return false;
   }
-  if (mutation && restartScheduled) {
+  if (restartScheduled) {
     sendMessage(409, "The device is restarting. Reconnect after it starts.", "restarting");
     return false;
   }
@@ -127,12 +120,10 @@ void installRoutes() {
   const char* collected[] = {"X-CSRF-Token", "Content-Type"};
   server.collectHeaders(collected, 2);
   server.on("/", HTTP_GET, [] {
-    if (!authorize()) return;
     headers();
     server.send_P(200, "text/html; charset=utf-8", WEB_PORTAL_HTML);
   });
   server.on("/api/config", HTTP_GET, [] {
-    if (!authorize()) return;
     DynamicJsonDocument document(12288);
     document["deviceId"] = deviceId;
     document["csrfToken"] = csrfToken;
@@ -140,7 +131,6 @@ void installRoutes() {
     sendJson(200, document);
   });
   server.on("/api/status", HTTP_GET, [] {
-    if (!authorize()) return;
     StaticJsonDocument<2048> document;
     document["deviceId"] = deviceId;
     document["wifiConnected"] = WiFi.status() == WL_CONNECTED;
@@ -163,7 +153,7 @@ void installRoutes() {
     sendJson(200, document);
   });
   server.on("/api/config", HTTP_POST, [] {
-    if (!authorize(true)) return;
+    if (!validateMutation()) return;
     if (!server.header("Content-Type").startsWith("application/json")) {
       sendMessage(415, "Send configuration as application/json.");
       return;
@@ -195,7 +185,7 @@ void installRoutes() {
     scheduleRestart();
   });
   server.on("/api/wake", HTTP_POST, [] {
-    if (!authorize(true)) return;
+    if (!validateMutation()) return;
     WakeResult error{};
     if (!requestWake(false, error)) {
       rememberWakeResult(error, false);
@@ -205,7 +195,7 @@ void installRoutes() {
     sendMessage(202, "Wake command accepted. Check the USB result below.", "accepted");
   });
   server.on("/api/reboot", HTTP_POST, [] {
-    if (!authorize(true)) return;
+    if (!validateMutation()) return;
     sendMessage(202, "Restarting in two seconds.");
     scheduleRestart();
   });
@@ -227,13 +217,13 @@ void startAccessPoint() {
   WiFi.mode(WIFI_AP_STA);
   const IPAddress ip(192, 168, 4, 1);
   if (!WiFi.softAPConfig(ip, ip, IPAddress(255, 255, 255, 0)) ||
-      !WiFi.softAP(CONFIG_AP_SSID, accessKey.c_str(), 1, 0, 4)) {
+      !WiFi.softAP(CONFIG_AP_SSID, nullptr, 1, 0, 4)) {
     Serial.println("[Wi-Fi] Setup access point could not start; retrying.");
     return;
   }
   apActive = true;
   dns.start(53, "*", ip);
-  Serial.printf("[Setup] Join %s, then open http://192.168.4.1\n", CONFIG_AP_SSID);
+  Serial.printf("[Setup] Join %s (no Wi-Fi password), then open http://192.168.4.1\n", CONFIG_AP_SSID);
 }
 
 void stopAccessPoint() {
@@ -285,7 +275,7 @@ void pollResetButton() {
   if (!resetHandled && wakepc::elapsed(millis(), resetButtonSince, RESET_HOLD_MS)) {
     resetHandled = true;
     if (storageReady && preferences.clear()) {
-      Serial.println("[Setup] Settings and device key cleared. Release BOOT; restarting.");
+      Serial.println("[Setup] Settings cleared. Release BOOT; restarting.");
       scheduleRestart(true);
     } else {
       Serial.println("[Setup] Unable to clear flash storage.");
@@ -304,18 +294,15 @@ void setup() {
   config.topicPrefix = std::string("wake-remote-pc/") + id;
   WiFi.persistent(false);  // The application's single NVS record owns credentials.
   WiFi.setHostname(hostname.c_str());
-  WiFi.mode(WIFI_STA);  // Start radio entropy before generating setup credentials.
+  WiFi.mode(WIFI_STA);  // Start radio entropy before generating the CSRF token.
   WiFi.setAutoReconnect(false);  // Explicit policy controls retries and AP fallback.
   WiFi.setSleep(false);
   WiFi.disconnect(false, false);
 
   storageReady = preferences.begin(NVS_NAMESPACE, false);
-  if (storageReady) accessKey = preferences.getString("access_key", "").c_str();
-  if (accessKey.size() != 24 || accessKey.find_first_not_of("0123456789abcdef") != std::string::npos) {
-    accessKey = wakepc::makeRandomHex(12);
-    if (!storageReady || preferences.putString("access_key", accessKey.c_str()) != accessKey.size()) {
-      Serial.println("[Storage] Device key could not be persisted. Check flash storage before deployment.");
-    }
+  // Remove the obsolete login key when upgrading from password-protected firmware.
+  if (storageReady && preferences.isKey("access_key") && !preferences.remove("access_key")) {
+    Serial.println("[Storage] Unable to remove the unused legacy device key.");
   }
   csrfToken = wakepc::makeRandomHex(16);
   std::string configError;
@@ -324,9 +311,8 @@ void setup() {
   connectivity.reset(new wakepc::ConnectivityPolicy(millis(), hasWifi));
 
   Serial.printf("\nWake Remote PC | %s\n", deviceId.c_str());
-  Serial.printf("Setup SSID: %s\n", CONFIG_AP_SSID);
-  Serial.printf("Device key (AP password and admin login): %s\n", accessKey.c_str());
-  Serial.printf("Web user: %s | Hold BOOT 10 seconds while running to reset.\n", ADMIN_USER);
+  Serial.printf("Setup SSID: %s (open network, no Wi-Fi password)\n", CONFIG_AP_SSID);
+  Serial.println("Web setup: no login required. Hold BOOT 10 seconds while running to reset.");
   if (!wakepc::beginUsbKeyboard(deviceId.c_str())) Serial.println("[USB] Keyboard initialization failed.");
   wakeRequests = xQueueCreate(4, sizeof(wakepc::WakeRequest));
   wakeResults = xQueueCreate(8, sizeof(WakeResult));

@@ -29,14 +29,14 @@ Test sleep and explicit hibernation separately.
 
 | Requirement | Behavior |
 | --- | --- |
-| First setup | With no Wi-Fi configuration, the board starts `ESP32_Config`. |
+| First setup | With no Wi-Fi configuration, the board starts the open `ESP32_Config` network; no Wi-Fi password is required. |
 | Saved network unavailable | It starts the setup AP after approximately 30 seconds and continues retrying the saved network. |
-| Successful Wi-Fi connection | It stops broadcasting the setup AP. The authenticated settings page remains available at the board's LAN IP. |
+| Successful Wi-Fi connection | It stops broadcasting the setup AP. The settings page remains available at the board's LAN IP without a login. |
 | Later Wi-Fi outage | After approximately 30 seconds offline, the setup AP reappears. It closes automatically when Wi-Fi returns. |
 | MQTT setup | Broker hostname/address, port, username, password, TLS CA certificate, and topic prefix are configurable in the web page. |
-| Persistent settings | Wi-Fi, MQTT, keyboard settings, and the generated device access key survive power cycles in Preferences/NVS. |
+| Persistent settings | Wi-Fi, MQTT, and keyboard settings survive power cycles in Preferences/NVS. |
 | USB wake | A short configurable keyboard press, with explicit USB remote-wakeup signaling when the host has suspended and armed the device. |
-| Recovery | Hold BOOT (if available) for 10 seconds while firmware is running, then release it to restart with cleared configuration and a fresh access key. |
+| Recovery | Hold BOOT (if available) for 10 seconds while firmware is running, then release it to restart with cleared configuration. |
 
 ## Build and flash
 
@@ -80,19 +80,19 @@ Use the UART connector for logs or independent power as appropriate.
 
 ## Configure the device
 
-1. Open the UART serial monitor at 115200 baud and reset the board. 
-   Record its generated 24-character hexadecimal access key. 
-   The key is saved and reused on later boots; it is not a public default password.
-2. Join **`ESP32_Config`** with that key as the Wi-Fi password. 
+1. Power on the board and join **`ESP32_Config`** without a Wi-Fi password.
    Your phone or laptop may warn that the network has no Internet access; stay connected.
-3. Open **http://192.168.4.1/**. If a captive-portal window does not appear, enter this address directly using HTTP.
-4. Sign in with username **`admin`** and the same generated device access key.
-5. Enter your Wi-Fi SSID and password.
-6. Enter your MQTT broker settings and choose the wake key. 
+2. Open **http://192.168.4.1/**. The configuration page opens without a login or device key. If a captive-portal window does not appear, enter this address directly using HTTP.
+3. Enter your Wi-Fi SSID and password.
+4. Enter your MQTT broker settings and choose the wake key.
    For an Internet broker, keep TLS enabled and provide the broker's trusted root CA certificate in PEM format. 
    Use the broker's TLS hostname, not a URL with `mqtt://` or `https://`.
-7. Save the configuration. The board reboots after approximately two seconds and connects using the saved settings. 
+5. Save the configuration. The board reboots after approximately two seconds and connects using the saved settings.
    After connecting, it turns off `ESP32_Config`.
+
+After setup, open the board's LAN IP to change settings without a login. 
+Find the IP in your router's device list or the UART serial monitor at 115200 baud.
+Upgrading from firmware with a device key removes the old key while preserving saved Wi-Fi, MQTT, and keyboard settings.
 
 You can leave the MQTT host empty to finish Wi-Fi setup first and configure MQTT later over the LAN. 
 Blank stored password fields in the form mean **keep the saved value**; 
@@ -132,7 +132,7 @@ By default the device uses this topic prefix:
 wake-remote-pc/<12-hex-device-id>
 ```
 
-The exact prefix is shown in the configuration page and can be changed there.
+The exact prefix is shown in the **configuration page** and can be changed there.
 Use a unique prefix for each board.
 
 | Topic suffix | Direction | Payload / meaning | Retained |
@@ -141,41 +141,19 @@ Use a unique prefix for each board.
 | `/status` | ESP32 → subscribers | `online` when connected; MQTT will `offline` if the connection is lost | Yes |
 | `/result` | ESP32 → subscribers | JSON outcome containing `ok`, `code`, and `message` | No |
 
-For example, using Mosquitto command-line clients and the real prefix printed by your board:
-
-```sh
-mosquitto_sub -h mqtt.example.com -p 8883 --cafile broker-ca.pem -u remote-client -P "YOUR_PASSWORD" -t "wake-remote-pc/001122aabbcc/status" -t "wake-remote-pc/001122aabbcc/result" -v
-```
-
-In another terminal:
-
-```sh
-mosquitto_pub -h mqtt.example.com -p 8883 --cafile broker-ca.pem -u remote-client -P "YOUR_PASSWORD" -t "wake-remote-pc/001122aabbcc/command" -m wake -q 0
-```
-
-Replace the example hostname, account, password, certificate path, and device ID.
-**Do not add `-r`.** The command must not be retained. 
 The firmware rejects retained subscription deliveries, uses a clean MQTT session with a QoS 0 subscription, 
 accepts only the exact payload `wake`, and applies a 5-second cooldown. 
-There is no request-ID deduplication: a repeated valid publish after the cooldown can trigger another key press. 
-MQTT 3.1.1 brokers clear the RETAIN flag when forwarding a live publication to an established subscription, 
-so publishers must also obey the nonretained-command rule. [7]
-
-If a retained command was accidentally stored, clear it before future use:
-
-```sh
-mosquitto_pub -h mqtt.example.com -p 8883 --cafile broker-ca.pem -u remote-client -P "YOUR_PASSWORD" -t "wake-remote-pc/001122aabbcc/command" -r -n
-```
-
 `online` means the **ESP32 MQTT client** is connected, not that Windows is awake.
 A command outcome reports USB-side processing; it is not a Windows boot, login, or RDP-readiness acknowledgement. 
 Check the PC through your remote desktop client after allowing time for resume.
 
-A successful USB report sequence has a result such as:
+A successful USB report sequence has a result returned to the subscriber, such as:
 
 ```json
 {"ok":true,"code":"key_sent","message":"Key-down and key-up reports were delivered. PC readiness is not confirmed."}
 ```
+
+Make sure your MQTT client subscribes to the `/result` topic before publishing a command, or you may miss the outcome. 
 
 Useful USB result codes are:
 
@@ -198,7 +176,7 @@ Useful USB result codes are:
 | Symptom | Check |
 | --- | --- |
 | No `ESP32_Config` network | The board may already be connected to its saved Wi-Fi. Use its LAN IP. With invalid saved Wi-Fi, wait roughly 30 seconds for fallback. |
-| Cannot join setup Wi-Fi | Read the saved device access key through the UART connector at 115200 baud. |
+| Cannot join setup Wi-Fi | `ESP32_Config` is an open network. If your device remembers a password from older firmware, forget the network and reconnect without one. |
 | Saved Wi-Fi is wrong | Reconnect to the fallback AP and correct it. The board keeps trying the saved network. |
 | MQTT stays disconnected | Verify hostname, TLS switch, port, root CA, credentials, broker ACL, and SNTP connectivity. |
 | No keyboard in Windows | Use the native USB/OTG connector and a data cable; the UART connector alone cannot expose the HID keyboard. |
@@ -214,7 +192,7 @@ networking and USB integration:
 
 | File | Responsibility |
 | --- | --- |
-| `src/main.cpp` | Startup, authenticated HTTP API, Wi-Fi/AP lifecycle, command coordination, and reset button. |
+| `src/main.cpp` | Startup, HTTP API, Wi-Fi/AP lifecycle, command coordination, and reset button. |
 | `src/usb_wake.cpp` | USB descriptor, suspend/resume handling, remote wake, key sequence, and release recovery. |
 | `src/mqtt_service.cpp` | Background MQTT task, TLS, reconnects, command validation, status, and results. |
 | `src/config_store.cpp` | Versioned single-record NVS settings and safe credential updates. |
@@ -250,7 +228,11 @@ Use [the hardware acceptance procedure](docs/HARDWARE_TESTS.md) to validate your
 
 ### Local HTTP API
 
-The browser interface uses these endpoints, protected by HTTP Digest authentication. 
+The browser interface and these endpoints require no login or device key.
+POST requests require the current boot's `csrfToken` in the `X-CSRF-Token`
+header; the web interface fetches and sends it automatically. API clients can
+obtain it from `GET /api/config` or `GET /api/status`. POST requests are rejected
+while a restart is pending.
 
 | Method and path | Purpose |
 | --- | --- |

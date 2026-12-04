@@ -15,7 +15,7 @@ sleep states reported by `powercfg /a`. Keep credentials out of test reports.
 2. Run `pio run -e esp32-s3` and confirm the build succeeds.
 3. Flash using the board's UART connector. Open the 115200-baud UART monitor and
    reset the board.
-4. Confirm the device ID and access key are printed. Keep the key private.
+4. Confirm the device ID and setup network information are printed.
 5. Connect the native USB port to an awake Windows PC with a data cable.
 6. Confirm a corresponding HID keyboard appears in Device Manager. Disconnect
    the native USB cable to identify the device when several keyboards exist.
@@ -26,17 +26,21 @@ the HID interface.
 
 ## 2. First-run configuration and saved settings
 
-1. Start from factory-reset settings. Join `ESP32_Config` using the UART-printed
-   access key.
-2. Open `http://192.168.4.1/`; authenticate as `admin` with the same key.
+1. Start from factory-reset settings. Confirm `ESP32_Config` is an open network
+   and join it without a Wi-Fi password.
+2. Open `http://192.168.4.1/` and confirm the configuration page loads without a
+   login or device key.
 3. Enter a valid Wi-Fi network, an MQTT TLS broker, username/password, its root CA
    certificate, and the default SHIFT / 100 ms key settings. Save.
 4. Confirm connection to the chosen Wi-Fi and that `ESP32_Config` disappears.
-5. Open the portal at the station IP printed in the UART log. Confirm the same
-   admin credentials work and the intended settings are displayed.
+5. Open the portal at the station IP printed in the UART log. Confirm it loads
+   without a login and the intended settings are displayed.
 6. Disconnect **all** power to the board for several seconds, then reconnect it.
 7. Confirm automatic Wi-Fi and MQTT reconnection without re-entering settings.
-8. Confirm the device ID, topic prefix, and access key remain stable.
+8. Confirm the device ID and topic prefix remain stable.
+
+When upgrading from firmware that stored a device key, confirm the existing
+Wi-Fi/MQTT configuration survives and the page opens without requesting that key.
 
 **Pass:** configuration survives complete loss of power, saved passwords are not
 returned in page/API data, and the AP closes after Wi-Fi connection.
@@ -51,8 +55,9 @@ returned in page/API data, and the AP closes after Wi-Fi connection.
 | Network lost after normal operation | Turn off the access point after a successful connection. | The setup AP returns after about 30 seconds offline. |
 | Broker-only outage | Keep Wi-Fi running but stop the broker. | Wi-Fi remains connected, the setup AP stays closed, and the LAN settings page remains reachable. |
 
-While fallback is active, open and use the configuration page during repeated
-station retries. AP+STA share a Wi-Fi channel; a channel transition may require
+While fallback is active, confirm `ESP32_Config` can be joined without a Wi-Fi
+password. Open and use the configuration page during repeated station retries.
+AP+STA share a Wi-Fi channel; a channel transition may require
 reconnecting the setup client, but the board must remain recoverable.
 
 ## 4. Configuration validation and credential changes
@@ -66,6 +71,12 @@ inputs blank, then save and reboot. Confirm the existing Wi-Fi and broker
 credentials still work. Separately test each explicit clear-password control
 against a test network/broker where an empty password is valid. Confirm the
 change takes effect and is not interpreted as “keep the old password.”
+
+Confirm `GET /api/config` and `GET /api/status` work without authentication.
+Send a POST request with a missing or incorrect `X-CSRF-Token`; confirm HTTP 403
+and no action. Use the current `csrfToken` returned by either GET endpoint to
+confirm valid requests still work. After a reboot, confirm the previous token
+is rejected and reloading the web page restores normal operation.
 
 ## 5. MQTT connection and command handling
 
@@ -177,10 +188,9 @@ different states. The acceptance result must name the state actually tested.
 1. With firmware already running, hold BOOT continuously for 10 seconds.
 2. Keep it held briefly after the clear-settings log appears; confirm firmware
    waits without restarting. Release BOOT and observe the reboot/setup behavior.
-3. Confirm saved Wi-Fi/MQTT settings are erased and the UART log contains a new
-   access key.
-4. Confirm the old key no longer authenticates to the AP or portal, and complete
-   provisioning with the new key.
+3. Confirm saved Wi-Fi/MQTT settings are erased.
+4. Confirm `ESP32_Config` still accepts connections without a Wi-Fi password.
+   Open the portal without a login or device key and complete provisioning.
 
 Do not hold BOOT while pressing RESET for this test; that combination selects
 the ESP32 download bootloader.
@@ -203,6 +213,6 @@ the ESP32 download bootloader.
 | Remote desktop reachable after resume | |
 | Factory reset | |
 
-Keep UART logs and broker observations alongside this record, with access keys
-and credentials removed. State any remaining untested hardware behavior before
+Keep UART logs and broker observations alongside this record, with credentials
+removed. State any remaining untested hardware behavior before
 deploying the device unattended.

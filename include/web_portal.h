@@ -89,7 +89,7 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           <h2>Wake through MQTT</h2><p>Publish this command from your MQTT client using your broker credentials.</p>
           <pre id="mqttExample">Loading device topic…</pre>
           <p class="tiny">Keep retention off. A delivered command or USB report does not confirm that Windows has woken.</p>
-          <details class="help"><summary>Connection and recovery help</summary><p>For setup, join <code>ESP32_Config</code> and open <a href="http://192.168.4.1">http://192.168.4.1</a>. The setup Wi-Fi password and web login key are printed in the serial monitor. The web username is <code>admin</code>.</p><p>After the configured Wi-Fi connects, <code>ESP32_Config</code> disappears. Open the device’s Wi-Fi IP address shown in the serial monitor or your router’s device list.</p><p>Use the native USB data port, not a USB-to-UART programming port. Windows must allow this USB keyboard to wake the PC. Wake from hibernation depends on the PC’s firmware and USB controller; the ESP32-S3 must stay powered.</p><p>To erase saved settings and generate a new access key, hold <strong>BOOT for 10 seconds while the firmware is running</strong>. Use the serial monitor to read the new key.</p></details>
+          <details class="help"><summary>Connection and recovery help</summary><p>For setup, join <code>ESP32_Config</code> without a Wi-Fi password and open <a href="http://192.168.4.1">http://192.168.4.1</a>. The configuration page opens directly with no login required.</p><p>After the configured Wi-Fi connects, <code>ESP32_Config</code> disappears. Open the device’s Wi-Fi IP address shown in the serial monitor or your router’s device list.</p><p>Use the native USB data port, not a USB-to-UART programming port. Windows must allow this USB keyboard to wake the PC. Wake from hibernation depends on the PC’s firmware and USB controller; the ESP32-S3 must stay powered.</p><p>To erase saved settings, hold <strong>BOOT for 10 seconds while the firmware is running</strong>, then release it to restart.</p></details>
         </section>
       </aside>
     </div>
@@ -121,7 +121,7 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
         }
         try {
           const response = await fetch(path, {
-            method, headers, cache: 'no-store', credentials: 'same-origin',
+            method, headers, cache: 'no-store', credentials: 'omit',
             signal: controller.signal, body: body === undefined ? undefined : JSON.stringify(body)
           });
           let result;

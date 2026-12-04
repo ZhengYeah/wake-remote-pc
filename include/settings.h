@@ -4,7 +4,6 @@
 
 // Compile-time defaults. Credentials are provisioned through the web portal.
 constexpr char CONFIG_AP_SSID[] = "ESP32_Config";
-constexpr char ADMIN_USER[] = "admin";
 constexpr char NVS_NAMESPACE[] = "wakepc";
 constexpr uint8_t RESET_BUTTON_PIN = 0;  // BOOT on ESP32-S3-DevKitC-1
 constexpr uint32_t RESET_HOLD_MS = 10000;
