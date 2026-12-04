@@ -157,12 +157,20 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
       }
 
       function updateButtons() {
-        const loaded = !!state.config && !state.stopped;
-        $('configFields').disabled = !loaded || state.busy;
-        $('wakeButton').disabled = !loaded || state.busy || !usbReady(state.status) || wakeInProgress();
-        $('rebootButton').disabled = !loaded || state.busy;
-        $('wifiPassword').disabled = !loaded || state.busy || $('clearWifiPassword').checked;
-        $('mqttPassword').disabled = !loaded || state.busy || $('clearMqttPassword').checked;
+        const disabled = !state.config || state.stopped || state.busy;
+        $('configFields').disabled = disabled;
+        $('wakeButton').disabled = disabled || !usbReady(state.status) || wakeInProgress();
+        $('rebootButton').disabled = disabled;
+        $('wifiPassword').disabled = disabled || $('clearWifiPassword').checked;
+        $('mqttPassword').disabled = disabled || $('clearMqttPassword').checked;
+      }
+
+      async function runAction(action) {
+        state.busy = true;
+        updateButtons();
+        try { await action(); }
+        catch (error) { notice(error.message, true); }
+        finally { state.busy = false; updateButtons(); }
       }
 
       function updateTls(changePort) {
@@ -302,43 +310,32 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           topicPrefix: $('topicPrefix').value.trim(),
           wakeKey: $('wakeKey').value, keyHoldMs: Number($('keyHoldMs').value)
         };
-        state.busy = true;
-        updateButtons();
         text('saveButton', 'Saving…');
         notice('');
-        try {
+        await runAction(async () => {
           const result = await request('/api/config', 'POST', c);
           if (result.restarting) stopForRestart(result.message || 'Configuration saved. The device is restarting.', true);
           else notice(result.message || 'Configuration saved.');
-        } catch (error) { notice(error.message, true); }
-        finally {
-          state.busy = false;
-          if (!state.stopped) text('saveButton', 'Save configuration');
-          updateButtons();
-        }
+        });
+        if (!state.stopped) text('saveButton', 'Save configuration');
       });
 
       $('wakeButton').addEventListener('click', async () => {
         if (state.busy || state.stopped || !usbReady(state.status) || wakeInProgress()) return;
-        state.busy = true;
-        updateButtons();
         text('wakeButton', 'Sending…');
-        try {
+        await runAction(async () => {
           const result = await request('/api/wake', 'POST', {});
           notice(result.message || 'Wake request queued. Check your PC or remote desktop client for the result.');
-        } catch (error) { notice(error.message, true); }
-        finally { state.busy = false; text('wakeButton', 'Send wake command'); updateButtons(); }
+        });
+        text('wakeButton', 'Send wake command');
       });
 
       $('rebootButton').addEventListener('click', async () => {
         if (state.busy || state.stopped || !window.confirm('Restart the ESP32-S3 now? Saved settings will be kept; unsaved edits will be discarded.')) return;
-        state.busy = true;
-        updateButtons();
-        try {
+        await runAction(async () => {
           const result = await request('/api/reboot', 'POST', {});
           stopForRestart(result.message || 'The device is restarting.');
-        } catch (error) { notice(error.message, true); }
-        finally { state.busy = false; updateButtons(); }
+        });
       });
 
       $('mqttTls').addEventListener('change', () => updateTls(true));

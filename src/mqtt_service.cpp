@@ -18,47 +18,46 @@ const Config* settings = nullptr;  // Immutable after setup; saving restarts the
 std::string clientId;
 QueueHandle_t wakeRequests = nullptr;
 QueueHandle_t wakeResults = nullptr;
-Client* networkTransport = nullptr;  // Used only by the MQTT task and its helpers.
 
-bool publish(MqttClient& client, const std::string& topic, const char* value, bool retained) {
-  if (client.beginMessage(topic.c_str(), static_cast<unsigned long>(strlen(value)), retained, 0) &&
-      client.print(value) == strlen(value) && client.endMessage() == 1) return true;
+bool publish(MqttClient& client, Client& transport, const std::string& topic,
+             const char* value, bool retained) {
+  const size_t length = strlen(value);
+  if (client.beginMessage(topic.c_str(), static_cast<unsigned long>(length), retained, 0) &&
+      client.print(value) == length && client.endMessage() == 1) return true;
   // A short streaming write leaves the MQTT packet incomplete. Abort TCP
   // directly: even an MQTT DISCONNECT header would be interpreted as payload.
-  if (networkTransport) networkTransport->stop();
+  transport.stop();
   return false;
 }
 
-void publishResult(MqttClient& client, const std::string& topic, const WakeResult& result) {
+void publishResult(MqttClient& client, Client& transport, const std::string& topic,
+                   const WakeResult& result) {
   StaticJsonDocument<512> document;
   document["ok"] = result.ok;
   document["code"] = result.code;
   document["message"] = result.message;
   char payload[512];
   serializeJson(document, payload, sizeof(payload));
-  publish(client, topic, payload, false);
+  publish(client, transport, topic, payload, false);
 }
 
-void reject(MqttClient& client, const std::string& resultTopic, const char* code, const char* message) {
+void reject(MqttClient& client, Client& transport, const std::string& resultTopic,
+            const char* code, const char* message) {
   WakeResult result{};
-  result.ok = false;
-  snprintf(result.code, sizeof(result.code), "%s", code);
-  snprintf(result.message, sizeof(result.message), "%s", message);
-  publishResult(client, resultTopic, result);
+  setWakeResult(result, false, code, message);
+  publishResult(client, transport, resultTopic, result);
 }
 
 void mqttTask(void*) {
   WiFiClient plain;
   WiFiClientSecure secure;
-  MqttClient client(plain);
-  networkTransport = &plain;
   if (settings->mqttTls) {
     // The persistent Config outlives this client and its CA pointer.
     secure.setCACert(settings->mqttCa.c_str());
     secure.setHandshakeTimeout(8);
-    client.setClient(secure);
-    networkTransport = &secure;
   }
+  Client& transport = settings->mqttTls ? static_cast<Client&>(secure) : static_cast<Client&>(plain);
+  MqttClient client(transport);
   client.setId(clientId.c_str());
   if (!settings->mqttUsername.empty()) {
     client.setUsernamePassword(settings->mqttUsername.c_str(), settings->mqttPassword.c_str());
@@ -81,22 +80,16 @@ void mqttTask(void*) {
   uint32_t retryDelay = 2000;
   for (;;) {
     if (stopping.load()) {
-      if (client.connected()) publish(client, statusTopic, "offline", true);
+      if (client.connected()) publish(client, transport, statusTopic, "offline", true);
       client.stop();
       connected.store(false);
       state.store(State::Stopped);
       vTaskDelete(nullptr);
       return;
     }
-    if (settings->mqttHost.empty()) {
-      state.store(State::Disabled);
-      vTaskDelay(pdMS_TO_TICKS(250));
-      continue;
-    }
     if (WiFi.status() != WL_CONNECTED) {
       // Close the transport without MQTT DISCONNECT so the broker's LWT applies.
-      plain.stop();
-      secure.stop();
+      transport.stop();
       connected.store(false);
       state.store(State::WaitingWifi);
       firstAttempt = true;
@@ -128,10 +121,9 @@ void mqttTask(void*) {
         continue;
       }
       if (!client.subscribe(commandTopic.c_str(), 0) ||
-          !publish(client, statusTopic, "online", true)) {
+          !publish(client, transport, statusTopic, "online", true)) {
         // Subscription failure is a real failure, not an apparently online device.
-        plain.stop();
-        secure.stop();
+        transport.stop();
         errorCode.store(-3);
         lastAttempt = millis();
         state.store(State::Backoff);
@@ -150,8 +142,7 @@ void mqttTask(void*) {
       const bool correctTopic = client.messageTopic() == commandTopic.c_str();
       if (size > 32) {
         // Do not allocate or drain unbounded commands into RAM.
-        plain.stop();
-        secure.stop();
+        transport.stop();
         errorCode.store(-4);
         lastAttempt = millis();
         continue;
@@ -162,16 +153,16 @@ void mqttTask(void*) {
           isWakePayload(payload, received)) {
         const WakeRequest request{millis()};
         if (xQueueSend(wakeRequests, &request, 0) != pdTRUE) {
-          reject(client, resultTopic, "busy", "Another wake command is pending.");
+          reject(client, transport, resultTopic, "busy", "Another wake command is pending.");
         }
       } else if (correctTopic) {
-        reject(client, resultTopic, "ignored_command",
+        reject(client, transport, resultTopic, "ignored_command",
                "Expected a non-retained payload containing exactly: wake");
       }
     }
     WakeResult result;
     while (xQueueReceive(wakeResults, &result, 0) == pdTRUE) {
-      if (client.connected()) publishResult(client, resultTopic, result);
+      if (client.connected()) publishResult(client, transport, resultTopic, result);
     }
     // parseMessage() already polls. A second poll() can pre-read a PUBLISH
     // which the next parseMessage() would discard as an unread old message.
@@ -183,6 +174,7 @@ void mqttTask(void*) {
 
 bool beginMqttService(const Config& config, const char* deviceId,
                       QueueHandle_t requests, QueueHandle_t results) {
+  if (config.mqttHost.empty()) return true;  // No task or transports needed until configured.
   settings = &config;
   clientId = std::string("wakepc-") + deviceId;
   wakeRequests = requests;
@@ -195,7 +187,11 @@ bool beginMqttService(const Config& config, const char* deviceId,
 }
 bool mqttConnected() { return connected.load(); }
 int mqttLastError() { return errorCode.load(); }
-void requestMqttShutdown() { stopping.store(true); }
+void requestMqttShutdown() {
+  stopping.store(true);
+  State disabled = State::Disabled;
+  state.compare_exchange_strong(disabled, State::Stopped);
+}
 
 const char* mqttStateText() {
   switch (state.load()) {

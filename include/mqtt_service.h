@@ -3,7 +3,6 @@
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
-#include "usb_wake.h"
 #include "wake_core.h"
 
 namespace wakepc {

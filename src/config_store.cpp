@@ -1,17 +1,19 @@
 #include "config_store.h"
 
 #include <esp_system.h>
+#include <utility>
 #include "settings.h"
 
 namespace wakepc {
 namespace {
 bool readString(JsonObjectConst object, const char* name, std::string& output,
                 size_t maxLength, std::string& error) {
-  if (!object[name].is<const char*>()) {
+  const JsonVariantConst field = object[name];
+  if (!field.is<const char*>()) {
     error = std::string("Missing or invalid text field: ") + name;
     return false;
   }
-  const JsonString value = object[name].as<JsonString>();
+  const JsonString value = field.as<JsonString>();
   if (value.size() > maxLength) {
     error = std::string("Field is too long: ") + name;
     return false;
@@ -22,11 +24,12 @@ bool readString(JsonObjectConst object, const char* name, std::string& output,
 
 bool readNumber(JsonObjectConst object, const char* name, uint16_t& output,
                 std::string& error) {
-  if (!object[name].is<unsigned int>() || object[name].as<unsigned int>() > 65535) {
+  const JsonVariantConst field = object[name];
+  if (!field.is<uint16_t>()) {
     error = std::string("Invalid number: ") + name;
     return false;
   }
-  output = object[name].as<uint16_t>();
+  output = field.as<uint16_t>();
   return true;
 }
 
@@ -95,24 +98,23 @@ bool loadConfig(Preferences& preferences, Config& config, std::string& error) {
     return false;
   }
   DynamicJsonDocument document(16384);
-  if (deserializeJson(document, stored.data(), stored.size()) || !document["schema"].is<int>() ||
+  // Parse in place; the temporary blob owns strings until they enter Config.
+  if (deserializeJson(document, &stored[0], stored.size()) || !document["schema"].is<int>() ||
       document["schema"].as<int>() != 1) {
     error = "Saved configuration is invalid or from another version; setup is available.";
     return false;
   }
-  Config candidate = config;
+  Config candidate;
   const JsonObjectConst root = document.as<JsonObjectConst>();
   if (!readPublicFields(root, candidate, error) ||
       !readString(root, "wifiPassword", candidate.wifiPassword, 64, error) ||
       !readString(root, "mqttPassword", candidate.mqttPassword, 256, error)) return false;
-  // Schema 1 predates the persistent AP password. 
-  // Old records remain readable and reachable through the open setup network until a password is saved.
-  candidate.apPassword.clear();
+  // Schema 1 records without an AP password remain reachable for provisioning.
   if (root.containsKey("apPassword") &&
       !readString(root, "apPassword", candidate.apPassword, 63, error)) return false;
   error = validateConfig(candidate);
   if (!error.empty()) return false;
-  config = candidate;
+  config = std::move(candidate);
   return true;
 }
 

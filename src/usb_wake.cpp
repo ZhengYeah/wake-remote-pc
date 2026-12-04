@@ -63,14 +63,8 @@ void usbEvent(void*, esp_event_base_t base, int32_t id, void* eventData) {
   }
 }
 
-void setResult(WakeResult& target, bool ok, const char* code, const char* message) {
-  target.ok = ok;
-  snprintf(target.code, sizeof(target.code), "%s", code);
-  snprintf(target.message, sizeof(target.message), "%s", message);
-}
-
 void finish(bool ok, const char* code, const char* message) {
-  setResult(result, ok, code, message);
+  setWakeResult(result, ok, code, message);
   readyResult = true;
   stage = Stage::Idle;
 }
@@ -101,15 +95,15 @@ bool usbKeyTransitionActive() { return stage == Stage::Hold || stage == Stage::R
 
 bool startUsbWake(const Config& config, uint32_t now, WakeResult& error) {
   if (usbWakeBusy()) {
-    setResult(error, false, "usb_busy", "A key sequence or pending key release is still active.");
+    setWakeResult(error, false, "usb_busy", "A key sequence or pending key release is still active.");
     return false;
   }
   if (usbSuspended() && !usbRemoteWakeEnabled()) {
-    setResult(error, false, "wake_not_armed", "Windows has not enabled remote wake for this USB keyboard.");
+    setWakeResult(error, false, "wake_not_armed", "Windows has not enabled remote wake for this USB keyboard.");
     return false;
   }
   if (!usbMounted() && !usbSuspended()) {
-    setResult(error, false, "usb_not_mounted", "Connect the native USB port to the PC; the keyboard is not enumerated.");
+    setWakeResult(error, false, "usb_not_mounted", "Connect the native USB port to the PC; the keyboard is not enumerated.");
     return false;
   }
   keyReport = {};
@@ -120,7 +114,7 @@ bool startUsbWake(const Config& config, uint32_t now, WakeResult& error) {
   else if (config.wakeKey == "ENTER") keyReport.keycode[0] = HID_KEY_ENTER;
   else if (config.wakeKey == "F13") keyReport.keycode[0] = HID_KEY_F13;
   else {
-    setResult(error, false, "invalid_key", "The configured key is unsupported.");
+    setWakeResult(error, false, "invalid_key", "The configured key is unsupported.");
     return false;
   }
   holdMs = config.keyHoldMs;
@@ -128,7 +122,7 @@ bool startUsbWake(const Config& config, uint32_t now, WakeResult& error) {
   remoteWakeRequested = usbSuspended();
   if (remoteWakeRequested) {
     if (!tud_remote_wakeup()) {
-      setResult(error, false, "remote_wake_failed", "The USB remote-wake request was not accepted by the USB stack.");
+      setWakeResult(error, false, "remote_wake_failed", "The USB remote-wake request was not accepted by the USB stack.");
       return false;
     }
     stage = Stage::WaitResume;

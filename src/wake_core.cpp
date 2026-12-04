@@ -1,19 +1,17 @@
 #include "wake_core.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 
 namespace wakepc {
 namespace {
 
-int hexValue(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    return -1;
-}
-
 bool isDigit(char c) { return c >= '0' && c <= '9'; }
+
+bool isHexDigit(char c) {
+    return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
 
 bool isAlphaNumeric(char c) {
     return isDigit(c) || (c >= 'a' && c <= 'z') ||
@@ -72,11 +70,11 @@ bool validBrokerHost(const std::string& host) {
 }
 
 bool hasPemCertificate(const std::string& pem) {
-    const std::string begin = "-----BEGIN CERTIFICATE-----";
-    const std::string end = "-----END CERTIFICATE-----";
+    constexpr char begin[] = "-----BEGIN CERTIFICATE-----";
+    constexpr char end[] = "-----END CERTIFICATE-----";
     const size_t opening = pem.find(begin);
     if (opening == std::string::npos) return false;
-    const size_t body = opening + begin.size();
+    const size_t body = opening + sizeof(begin) - 1;
     const size_t closing = pem.find(end, body);
     if (closing == std::string::npos || closing == body) return false;
     // This validates only the envelope. The TLS stack verifies the actual
@@ -89,6 +87,12 @@ bool hasPemCertificate(const std::string& pem) {
 
 }  // namespace
 
+void setWakeResult(WakeResult& result, bool ok, const char* code, const char* message) {
+    result.ok = ok;
+    std::snprintf(result.code, sizeof(result.code), "%s", code);
+    std::snprintf(result.message, sizeof(result.message), "%s", message);
+}
+
 std::string validateConfig(const Config& config) {
     if (config.wifiSsid.empty() || config.wifiSsid.size() > 32 ||
         hasControlCharacter(config.wifiSsid)) {
@@ -96,9 +100,7 @@ std::string validateConfig(const Config& config) {
     }
     const size_t passwordLength = config.wifiPassword.size();
     const bool isHexKey = passwordLength == 64 &&
-        std::all_of(config.wifiPassword.begin(), config.wifiPassword.end(), [](char c) {
-            return hexValue(c) >= 0;
-        });
+        std::all_of(config.wifiPassword.begin(), config.wifiPassword.end(), isHexDigit);
     if ((!config.wifiPassword.empty() && !isHexKey &&
          (passwordLength < 8 || passwordLength > 63)) ||
         hasControlCharacter(config.wifiPassword)) {

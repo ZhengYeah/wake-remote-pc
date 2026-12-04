@@ -4,12 +4,6 @@
 #include "wake_core.h"
 
 namespace wakepc {
-struct WakeResult {
-  bool ok;
-  char code[40];
-  char message[192];
-};
-
 bool beginUsbKeyboard(const char* serialNumber);
 bool usbMounted();
 bool usbSuspended();

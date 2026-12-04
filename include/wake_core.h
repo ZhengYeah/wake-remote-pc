@@ -8,6 +8,15 @@
 // Keep this module free of Arduino headers so it can be tested on a host PC.
 namespace wakepc {
 
+// Fixed-size messages can be copied safely through FreeRTOS queues.
+struct WakeResult {
+    bool ok;
+    char code[40];
+    char message[192];
+};
+
+void setWakeResult(WakeResult& result, bool ok, const char* code, const char* message);
+
 struct Config {
     std::string wifiSsid;
     std::string wifiPassword;

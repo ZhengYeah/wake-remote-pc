@@ -51,6 +51,14 @@ void storeDocument(Preferences& preferences, const DynamicJsonDocument& document
   CHECK(preferences.putBytes("config", serialized.data(), serialized.size()) == serialized.size());
 }
 
+std::string serializedConfig(const wakepc::Config& config) {
+  DynamicJsonDocument document(16384);
+  wakepc::configToJson(config, document.to<JsonObject>(), true);
+  std::string result;
+  serializeJson(document, result);
+  return result;
+}
+
 void testPrivateSerializationAndRoundtrip() {
   const auto original = configured();
   DynamicJsonDocument publicDocument(16384);
@@ -175,6 +183,87 @@ void testMalformedStoredPassword() {
   storeDocument(preferences, document);
   CHECK(!wakepc::loadConfig(preferences, loaded, error));
 }
+
+void testNumericTypesAndBounds() {
+  const auto previous = configured();
+  const std::string before = serializedConfig(previous);
+  for (const char* field : {"mqttPort", "keyHoldMs"}) {
+    for (const char* input : {"-1", "65536", "100.5", "true", "\"100\""}) {
+      DynamicJsonDocument value(64);
+      CHECK(!deserializeJson(value, input));
+      DynamicJsonDocument update(16384);
+      updateDocument(update, previous);
+      update[field].set(value.as<JsonVariantConst>());
+      wakepc::Config output;
+      std::string error;
+      CHECK(!wakepc::parseConfigUpdate(update.as<JsonObjectConst>(), previous, output, error));
+      CHECK(error == std::string("Invalid number: ") + field);
+
+      DynamicJsonDocument stored(16384);
+      stored["schema"] = 1;
+      wakepc::configToJson(previous, stored.as<JsonObject>(), true);
+      stored[field].set(value.as<JsonVariantConst>());
+      Preferences preferences;
+      storeDocument(preferences, stored);
+      auto loaded = previous;
+      error.clear();
+      CHECK(!wakepc::loadConfig(preferences, loaded, error));
+      CHECK(error == std::string("Invalid number: ") + field);
+      CHECK(serializedConfig(loaded) == before);  // Failed loads cannot partly replace settings.
+    }
+  }
+  DynamicJsonDocument update(16384);
+  updateDocument(update, previous);
+  update["mqttPort"] = 65535;
+  update["keyHoldMs"] = 500;
+  wakepc::Config output;
+  CHECK(parse(update, previous, output));
+  CHECK(output.mqttPort == 65535 && output.keyHoldMs == 500);
+}
+
+void testEscapedStringsAndMaximumCertificate() {
+  auto original = configured();
+  original.wifiSsid = "Home \"quoted\" \\ path";
+  original.wifiPassword = "home\"pass\\word";
+  original.apPassword = "device\"pass\\word";
+  original.mqttUsername = "user\t\"quoted\"\\path";
+  original.mqttPassword = "broker\npassword\\\"";
+  original.mqttTls = true;
+  const std::string begin = "-----BEGIN CERTIFICATE-----\n";
+  const std::string end = "\n-----END CERTIFICATE-----\n";
+  original.mqttCa = begin + std::string(4096 - begin.size() - end.size(), 'A') + end;
+  CHECK(wakepc::validateConfig(original).empty());
+  Preferences preferences;
+  CHECK(wakepc::saveConfig(preferences, original));
+  wakepc::Config loaded;
+  std::string error;
+  CHECK(wakepc::loadConfig(preferences, loaded, error));
+  CHECK(loaded.mqttCa.size() == 4096);
+  CHECK(serializedConfig(loaded) == serializedConfig(original));
+  // Loading again must still work after the first parse buffer has been destroyed.
+  wakepc::Config reloaded;
+  CHECK(wakepc::loadConfig(preferences, reloaded, error));
+  CHECK(serializedConfig(reloaded) == serializedConfig(original));
+}
+
+void testStoredNullCharactersDoNotTruncateValidation() {
+  const auto previous = configured();
+  const std::string before = serializedConfig(previous);
+  for (const char* field : {"wifiSsid", "wifiPassword", "apPassword", "mqttUsername",
+                            "mqttPassword", "mqttCa", "topicPrefix"}) {
+    DynamicJsonDocument document(16384);
+    document["schema"] = 1;
+    wakepc::configToJson(previous, document.as<JsonObject>(), true);
+    document[field] = std::string("valid\0suffix", 12);
+    Preferences preferences;
+    storeDocument(preferences, document);
+    auto loaded = previous;
+    std::string error;
+    CHECK(!wakepc::loadConfig(preferences, loaded, error));
+    CHECK(!error.empty());
+    CHECK(serializedConfig(loaded) == before);
+  }
+}
 }  // namespace
 
 int main() {
@@ -183,6 +272,9 @@ int main() {
   testPreserveAndReplacePassword();
   testRejectedPasswords();
   testMalformedStoredPassword();
+  testNumericTypesAndBounds();
+  testEscapedStringsAndMaximumCertificate();
+  testStoredNullCharactersDoNotTruncateValidation();
   std::cout << "PASS: " << checks << " config-store checks (AP credentials, privacy, persistence, migration).\n";
   return EXIT_SUCCESS;
 }

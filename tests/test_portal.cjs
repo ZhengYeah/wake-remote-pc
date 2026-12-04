@@ -9,7 +9,7 @@ const test = require('node:test');
 const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-async function portal(apPasswordSet, failSave = false) {
+async function portal(apPasswordSet, failSave = false, postGate) {
   const nodes = {};
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) {
     nodes[id] = { value: '', checked: false, disabled: false, hidden: false,
@@ -35,8 +35,10 @@ async function portal(apPasswordSet, failSave = false) {
         };
       } else {
         posts.push({ url, body: JSON.parse(options.body), headers: options.headers });
+        if (postGate) await postGate;
         ok = !failSave;
-        body = ok ? { message: 'Restarting.', restarting: true } : { message: 'Storage failed.' };
+        body = !ok ? { message: 'Storage failed.' } : url === '/api/wake'
+          ? { message: 'Wake command accepted.' } : { message: 'Restarting.', restarting: true };
       }
       return { ok, status: ok ? 200 : 507, json: async () => body };
     }
@@ -104,6 +106,7 @@ test('failed save preserves entries and allows retry', async () => {
   assert.equal(app.nodes.apPassword.value, 'retry-password');
   assert.equal(app.nodes.configFields.disabled, false);
   assert.match(app.nodes.notice.textContent, /Storage failed/);
+  assert.equal(app.nodes.saveButton.textContent, 'Save configuration');
 });
 
 test('reboot before provisioning tells the user to join the still-open network', async () => {
@@ -111,4 +114,37 @@ test('reboot before provisioning tells the user to join the still-open network',
   await app.nodes.rebootButton.listeners.click();
   assert.equal(app.posts[0].url, '/api/reboot');
   assert.match(app.nodes.notice.textContent, /without a Wi-Fi password/);
+});
+
+test('an in-flight wake blocks other actions and restores the controls afterward', async () => {
+  let finishRequest;
+  const gate = new Promise(resolve => { finishRequest = resolve; });
+  const app = await portal(true, false, gate);
+  const pending = app.nodes.wakeButton.listeners.click();
+  assert.equal(app.nodes.configFields.disabled, true);
+  assert.equal(app.nodes.rebootButton.disabled, true);
+  await app.submit();
+  await app.nodes.rebootButton.listeners.click();
+  assert.equal(app.posts.length, 1);
+  finishRequest();
+  await pending;
+  assert.equal(app.posts.length, 1);
+  assert.equal(app.posts[0].url, '/api/wake');
+  assert.equal(app.nodes.configFields.disabled, false);
+  assert.equal(app.nodes.wakeButton.disabled, false);
+  assert.equal(app.nodes.wakeButton.textContent, 'Send wake command');
+  assert.match(app.nodes.notice.textContent, /Wake command accepted/);
+});
+
+test('failed wake and restart requests restore controls without stopping the page', async () => {
+  for (const button of ['wakeButton', 'rebootButton']) {
+    const app = await portal(true, true);
+    await app.nodes[button].listeners.click();
+    assert.match(app.nodes.notice.textContent, /Storage failed/);
+    assert.equal(app.nodes.configFields.disabled, false);
+    assert.equal(app.nodes.wakeButton.disabled, false);
+    assert.equal(app.nodes.rebootButton.disabled, false);
+    await app.nodes[button].listeners.click();
+    assert.equal(app.posts.length, 2);
+  }
 });

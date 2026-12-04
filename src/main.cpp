@@ -4,7 +4,6 @@
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
-#include <memory>
 #include <string>
 #include <time.h>
 
@@ -23,11 +22,10 @@ Config config;
 Preferences preferences;
 WebServer server(80);
 DNSServer dns;
-std::unique_ptr<wakepc::ConnectivityPolicy> connectivity;
+wakepc::ConnectivityPolicy connectivity(0, false);
 QueueHandle_t wakeRequests = nullptr;
 QueueHandle_t wakeResults = nullptr;
 std::string deviceId;
-std::string hostname;
 std::string csrfToken;
 bool storageReady = false;
 bool apActive = false;
@@ -101,9 +99,7 @@ bool requestWake(bool fromMqtt, WakeResult& error) {
   const uint32_t now = millis();
   if (restartScheduled ||
       (wakeAcceptedBefore && !wakepc::elapsed(now, lastWakeAcceptedAt, WAKE_COOLDOWN_MS))) {
-    error.ok = false;
-    snprintf(error.code, sizeof(error.code), "%s", restartScheduled ? "restarting" : "cooldown");
-    snprintf(error.message, sizeof(error.message), "%s", restartScheduled
+    wakepc::setWakeResult(error, false, restartScheduled ? "restarting" : "cooldown", restartScheduled
         ? "Device is restarting." : "Wait at least five seconds between accepted wake commands.");
     return false;
   }
@@ -131,9 +127,10 @@ void installRoutes() {
   });
   server.on("/api/status", HTTP_GET, [] {
     StaticJsonDocument<2048> document;
+    const bool wifiConnected = WiFi.status() == WL_CONNECTED;
     document["deviceId"] = deviceId;
-    document["wifiConnected"] = WiFi.status() == WL_CONNECTED;
-    document["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "";
+    document["wifiConnected"] = wifiConnected;
+    document["ip"] = wifiConnected ? WiFi.localIP().toString() : "";
     document["apActive"] = apActive;
     document["apSsid"] = CONFIG_AP_SSID;
     document["apIp"] = apActive ? WiFi.softAPIP().toString() : "";
@@ -148,7 +145,7 @@ void installRoutes() {
     document["usbSuspended"] = wakepc::usbSuspended();
     document["usbRemoteWakeEnabled"] = wakepc::usbRemoteWakeEnabled();
     document["usbBusy"] = wakepc::usbWakeBusy();
-    document["wakeBusy"] = wakepc::usbWakeBusy();
+    document["wakeBusy"] = document["usbBusy"];  // Compatibility alias.
     document["lastWake"] = lastWake;
     document["uptimeSeconds"] = millis() / 1000;
     document["csrfToken"] = csrfToken;
@@ -232,7 +229,7 @@ void startAccessPoint() {
 
 void pollConnectivity() {
   const bool connected = WiFi.status() == WL_CONNECTED;
-  const auto actions = connectivity->update(millis(), connected);
+  const auto actions = connectivity.update(millis(), connected);
   if (actions.startAp) startAccessPoint();
   if (!apActive && wakepc::elapsed(millis(), lastApAttempt, 5000)) startAccessPoint();
   if (actions.connectStation) {
@@ -278,10 +275,9 @@ void setup() {
   char id[13];
   snprintf(id, sizeof(id), "%012llx", static_cast<unsigned long long>(ESP.getEfuseMac() & 0xffffffffffffULL));
   deviceId = id;
-  hostname = std::string("wakepc-") + id;
   config.topicPrefix = std::string("wake-remote-pc/") + id;
   WiFi.persistent(false);  // The application's single NVS record owns credentials.
-  WiFi.setHostname(hostname.c_str());
+  WiFi.setHostname((std::string("wakepc-") + id).c_str());
   WiFi.mode(WIFI_STA);  // Start radio entropy before generating the CSRF token.
   WiFi.setAutoReconnect(false);  // Explicit policy controls station retries.
   WiFi.setSleep(false);
@@ -296,20 +292,22 @@ void setup() {
   std::string configError;
   const bool hasWifi = storageReady && wakepc::loadConfig(preferences, config, configError);
   if (!configError.empty()) Serial.printf("[Storage] %s\n", configError.c_str());
-  connectivity.reset(new wakepc::ConnectivityPolicy(millis(), hasWifi));
+  connectivity = wakepc::ConnectivityPolicy(millis(), hasWifi);
 
   Serial.printf("\nWake Remote PC | %s\n", deviceId.c_str());
   Serial.printf("Setup SSID: %s (always available; %s)\n", CONFIG_AP_SSID,
                 config.apPassword.empty() ? "open until a device Wi-Fi password is set" : "password protected");
   Serial.println("Web setup: no login required. Hold BOOT 10 seconds while running to reset.");
   if (!wakepc::beginUsbKeyboard(deviceId.c_str())) Serial.println("[USB] Keyboard initialization failed.");
-  wakeRequests = xQueueCreate(4, sizeof(wakepc::WakeRequest));
-  wakeResults = xQueueCreate(8, sizeof(WakeResult));
-  if (wakeRequests && wakeResults) {
-    if (!wakepc::beginMqttService(config, deviceId.c_str(), wakeRequests, wakeResults)) {
-      Serial.println("[MQTT] Unable to create background task.");
-    }
-  } else Serial.println("[MQTT] Unable to allocate command queues.");
+  if (!config.mqttHost.empty()) {
+    wakeRequests = xQueueCreate(4, sizeof(wakepc::WakeRequest));
+    wakeResults = xQueueCreate(8, sizeof(WakeResult));
+    if (wakeRequests && wakeResults) {
+      if (!wakepc::beginMqttService(config, deviceId.c_str(), wakeRequests, wakeResults)) {
+        Serial.println("[MQTT] Unable to create background task.");
+      }
+    } else Serial.println("[MQTT] Unable to allocate command queues.");
+  }
   installRoutes();
   pollConnectivity();
 }
@@ -337,9 +335,7 @@ void loop() {
     wakepc::WakeRequest request;
     if (xQueueReceive(wakeRequests, &request, 0) == pdTRUE) {
       if (wakepc::elapsed(millis(), request.receivedAt, 10000)) {
-        result.ok = false;
-        snprintf(result.code, sizeof(result.code), "expired_command");
-        snprintf(result.message, sizeof(result.message), "The queued command expired without sending a key.");
+        wakepc::setWakeResult(result, false, "expired_command", "The queued command expired without sending a key.");
         rememberWakeResult(result, true);
       } else if (!requestWake(true, result)) rememberWakeResult(result, true);
     }
