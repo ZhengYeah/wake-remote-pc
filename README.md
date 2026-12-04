@@ -8,6 +8,8 @@ Wi-Fi, MQTT, and keyboard settings are configured in a local web interface and
 saved in ESP32 nonvolatile storage. No credentials need to be compiled into the
 firmware.
 
+![Configure the ESP32-S3 locally, publish a wake command through the MQTT broker, and connect with a remote desktop app after the board wakes the Windows PC over native USB.](docs/usage-framework.png)
+
 ## Hardware and compatibility
 
 The supplied PlatformIO target is **ESP32-S3**, using its **native USB port** as the keyboard connection. 
