@@ -104,6 +104,13 @@ std::string validateConfig(const Config& config) {
         hasControlCharacter(config.wifiPassword)) {
         return "Wi-Fi password must be empty, 8 to 63 bytes, or a 64-digit hexadecimal key.";
     }
+    if (!config.apPassword.empty() &&
+        (config.apPassword.size() < 8 || config.apPassword.size() > 63 ||
+         !std::all_of(config.apPassword.begin(), config.apPassword.end(), [](unsigned char c) {
+             return c >= 0x20 && c <= 0x7e;
+         }))) {
+        return "Device Wi-Fi password must contain 8 to 63 printable ASCII characters.";
+    }
     if (config.mqttPort == 0) {
         return "MQTT port must be between 1 and 65535.";
     }
@@ -150,41 +157,32 @@ bool elapsed(uint32_t now, uint32_t since, uint32_t interval) {
 }
 
 ConnectivityPolicy::ConnectivityPolicy(uint32_t startMs, bool hasWifi)
-    : disconnectedSinceMs_(startMs), lastAttemptMs_(startMs), hasWifi_(hasWifi) {}
+    : lastAttemptMs_(startMs), hasWifi_(hasWifi) {}
 
 ConnectivityActions ConnectivityPolicy::update(uint32_t now, bool connected) {
     ConnectivityActions actions;
+    // Keep setup reachable at its fixed AP address throughout station retries
+    // and healthy connections. The caller retries any failed AP start.
+    if (!apRequested_) {
+        actions.startAp = true;
+        apRequested_ = true;
+    }
     if (connected) {
-        if (apActive_) {
-            actions.stopAp = true;
-            apActive_ = false;
-        }
         wasConnected_ = true;
         return actions;
     }
 
     if (wasConnected_) {
         wasConnected_ = false;
-        disconnectedSinceMs_ = now;
         stationAttempted_ = false;
     }
 
-    if (!hasWifi_) {
-        if (!apActive_) {
-            actions.startAp = true;
-            apActive_ = true;
-        }
-        return actions;
-    }
+    if (!hasWifi_) return actions;
 
     if (!stationAttempted_ || elapsed(now, lastAttemptMs_, kRetryIntervalMs)) {
         actions.connectStation = true;
         lastAttemptMs_ = now;
         stationAttempted_ = true;
-    }
-    if (!apActive_ && elapsed(now, disconnectedSinceMs_, kFallbackDelayMs)) {
-        actions.startAp = true;
-        apActive_ = true;
     }
     return actions;
 }

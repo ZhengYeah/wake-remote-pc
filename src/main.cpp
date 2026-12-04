@@ -31,7 +31,6 @@ std::string hostname;
 std::string csrfToken;
 bool storageReady = false;
 bool apActive = false;
-bool apWanted = false;
 uint32_t lastApAttempt = 0;
 bool wifiPreviouslyConnected = false;
 bool clockStarted = false;
@@ -136,6 +135,9 @@ void installRoutes() {
     document["wifiConnected"] = WiFi.status() == WL_CONNECTED;
     document["ip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "";
     document["apActive"] = apActive;
+    document["apSsid"] = CONFIG_AP_SSID;
+    document["apIp"] = apActive ? WiFi.softAPIP().toString() : "";
+    document["apPasswordSet"] = !config.apPassword.empty();
     document["mqttConnected"] = wakepc::mqttConnected();
     document["mqttState"] = wakepc::mqttStateText();
     document["mqttError"] = wakepc::mqttLastError();
@@ -179,7 +181,7 @@ void installRoutes() {
       return;
     }
     StaticJsonDocument<512> response;
-    response["message"] = "Settings saved. Restarting in two seconds; the setup network closes when Wi-Fi connects.";
+    response["message"] = "Settings saved. Restarting in two seconds. Reconnect to ESP32_Config with the device Wi-Fi password, then open http://192.168.4.1.";
     response["restarting"] = true;
     sendJson(202, response);
     scheduleRestart();
@@ -214,39 +216,25 @@ void installRoutes() {
 
 void startAccessPoint() {
   lastApAttempt = millis();
-  WiFi.mode(WIFI_AP_STA);
   const IPAddress ip(192, 168, 4, 1);
-  if (!WiFi.softAPConfig(ip, ip, IPAddress(255, 255, 255, 0)) ||
-      !WiFi.softAP(CONFIG_AP_SSID, nullptr, 1, 0, 4)) {
+  const char* password = config.apPassword.empty() ? nullptr : config.apPassword.c_str();
+  if (!WiFi.mode(WIFI_AP_STA) ||
+      !WiFi.softAPConfig(ip, ip, IPAddress(255, 255, 255, 0)) ||
+      !WiFi.softAP(CONFIG_AP_SSID, password, 1, 0, 4)) {  // Always broadcast the SSID.
     Serial.println("[Wi-Fi] Setup access point could not start; retrying.");
     return;
   }
   apActive = true;
   dns.start(53, "*", ip);
-  Serial.printf("[Setup] Join %s (no Wi-Fi password), then open http://192.168.4.1\n", CONFIG_AP_SSID);
-}
-
-void stopAccessPoint() {
-  dns.stop();
-  WiFi.softAPdisconnect(false);
-  // Explicit station-only mode stops the SSID without disconnecting the station.
-  WiFi.mode(WIFI_STA);
-  apActive = false;
-  Serial.println("[Wi-Fi] Connected; setup SSID is now off.");
+  Serial.printf("[Setup] Join %s (%s), then open http://192.168.4.1\n", CONFIG_AP_SSID,
+                password ? "device Wi-Fi password required" : "open; set a device Wi-Fi password in setup");
 }
 
 void pollConnectivity() {
   const bool connected = WiFi.status() == WL_CONNECTED;
   const auto actions = connectivity->update(millis(), connected);
-  if (actions.startAp) {
-    apWanted = true;
-    startAccessPoint();
-  }
-  if (actions.stopAp) {
-    apWanted = false;
-    stopAccessPoint();
-  }
-  if (apWanted && !apActive && wakepc::elapsed(millis(), lastApAttempt, 5000)) startAccessPoint();
+  if (actions.startAp) startAccessPoint();
+  if (!apActive && wakepc::elapsed(millis(), lastApAttempt, 5000)) startAccessPoint();
   if (actions.connectStation) {
     WiFi.disconnect(false, false);
     WiFi.begin(config.wifiSsid.c_str(), config.wifiPassword.c_str());
@@ -295,7 +283,7 @@ void setup() {
   WiFi.persistent(false);  // The application's single NVS record owns credentials.
   WiFi.setHostname(hostname.c_str());
   WiFi.mode(WIFI_STA);  // Start radio entropy before generating the CSRF token.
-  WiFi.setAutoReconnect(false);  // Explicit policy controls retries and AP fallback.
+  WiFi.setAutoReconnect(false);  // Explicit policy controls station retries.
   WiFi.setSleep(false);
   WiFi.disconnect(false, false);
 
@@ -311,7 +299,8 @@ void setup() {
   connectivity.reset(new wakepc::ConnectivityPolicy(millis(), hasWifi));
 
   Serial.printf("\nWake Remote PC | %s\n", deviceId.c_str());
-  Serial.printf("Setup SSID: %s (open network, no Wi-Fi password)\n", CONFIG_AP_SSID);
+  Serial.printf("Setup SSID: %s (always available; %s)\n", CONFIG_AP_SSID,
+                config.apPassword.empty() ? "open until a device Wi-Fi password is set" : "password protected");
   Serial.println("Web setup: no login required. Hold BOOT 10 seconds while running to reset.");
   if (!wakepc::beginUsbKeyboard(deviceId.c_str())) Serial.println("[USB] Keyboard initialization failed.");
   wakeRequests = xQueueCreate(4, sizeof(wakepc::WakeRequest));

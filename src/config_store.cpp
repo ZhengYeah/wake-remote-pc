@@ -73,9 +73,11 @@ void configToJson(const Config& config, JsonObject object, bool includeSecrets) 
   object["keyHoldMs"] = config.keyHoldMs;
   if (includeSecrets) {
     object["wifiPassword"] = config.wifiPassword;
+    object["apPassword"] = config.apPassword;
     object["mqttPassword"] = config.mqttPassword;
   } else {
     object["wifiPasswordSet"] = !config.wifiPassword.empty();
+    object["apPasswordSet"] = !config.apPassword.empty();
     object["mqttPasswordSet"] = !config.mqttPassword.empty();
   }
 }
@@ -103,6 +105,11 @@ bool loadConfig(Preferences& preferences, Config& config, std::string& error) {
   if (!readPublicFields(root, candidate, error) ||
       !readString(root, "wifiPassword", candidate.wifiPassword, 64, error) ||
       !readString(root, "mqttPassword", candidate.mqttPassword, 256, error)) return false;
+  // Schema 1 predates the persistent AP password. 
+  // Old records remain readable and reachable through the open setup network until a password is saved.
+  candidate.apPassword.clear();
+  if (root.containsKey("apPassword") &&
+      !readString(root, "apPassword", candidate.apPassword, 63, error)) return false;
   error = validateConfig(candidate);
   if (!error.empty()) return false;
   config = candidate;
@@ -127,9 +134,14 @@ bool parseConfigUpdate(JsonObjectConst object, const Config& previous,
   output = previous;
   if (!readPublicFields(object, output, error)) return false;
   std::string wifiPassword;
+  std::string apPassword;
   std::string mqttPassword;
   if (!readString(object, "wifiPassword", wifiPassword, 64, error) ||
       !readString(object, "mqttPassword", mqttPassword, 256, error)) return false;
+  // Older clients may omit this field. Omission and blank preserve a saved
+  // password; neither can return the always-on setup network to open mode.
+  if (object.containsKey("apPassword") &&
+      !readString(object, "apPassword", apPassword, 63, error)) return false;
   for (const char* flag : {"clearWifiPassword", "clearMqttPassword"}) {
     if (!object[flag].is<bool>()) {
       error = std::string("Invalid option: ") + flag;
@@ -150,6 +162,11 @@ bool parseConfigUpdate(JsonObjectConst object, const Config& previous,
   else if (!wifiPassword.empty()) output.wifiPassword = wifiPassword;
   if (clearMqtt) output.mqttPassword.clear();
   else if (!mqttPassword.empty()) output.mqttPassword = mqttPassword;
+  if (!apPassword.empty()) output.apPassword = apPassword;
+  if (output.apPassword.empty()) {
+    error = "Set a device Wi-Fi password to protect ESP32_Config (8 to 63 printable ASCII characters).";
+    return false;
+  }
   error = validateConfig(output);
   return error.empty();
 }

@@ -38,7 +38,7 @@
       <form id="configForm" class="card" autocomplete="off">
         <fieldset id="configFields" disabled>
           <section class="section">
-            <div class="section-title"><span class="number">01</span><div><h2>Wi-Fi network</h2><p class="subtitle">Use a 2.4 GHz Wi-Fi network.</p></div></div>
+            <div class="section-title"><span class="number">01</span><div><h2>Home Wi-Fi network</h2><p class="subtitle">Connect the device to a 2.4 GHz network for MQTT.</p></div></div>
             <div class="fields">
               <div class="field"><label for="wifiSsid">Network name (SSID)</label><input id="wifiSsid" name="wifiSsid" maxlength="32" required placeholder="Your home Wi-Fi" autocomplete="off" spellcheck="false" autocapitalize="none"></div>
               <div class="field"><label for="wifiPassword">Wi-Fi password</label><input id="wifiPassword" name="wifiPassword" type="password" maxlength="64" autocomplete="new-password" placeholder="Enter network password"><p class="hint" id="wifiPasswordHint">Enter the network password, or select an open network.</p><div class="check"><input type="checkbox" id="clearWifiPassword"><label for="clearWifiPassword">Open network (clear saved password)</label></div></div>
@@ -46,7 +46,15 @@
           </section>
 
           <section class="section">
-            <div class="section-title"><span class="number">02</span><div><h2>MQTT broker</h2><p class="subtitle">Your remote wake command arrives here.</p></div></div>
+            <div class="section-title"><span class="number">02</span><div><h2>Device Wi-Fi</h2><p class="subtitle">Reconnect here whenever you want to change settings.</p></div></div>
+            <div class="fields">
+              <div class="field full"><label for="apPassword">Device Wi-Fi password</label><input id="apPassword" name="apPassword" type="password" minlength="8" maxlength="63" required autocomplete="new-password" placeholder="Choose a device Wi-Fi password" aria-describedby="apPasswordHint"><p class="hint" id="apPasswordHint">Choose 8–63 printable ASCII characters to protect ESP32_Config.</p></div>
+              <p class="hint full"><strong>ESP32_Config</strong> stays visible after setup. Join it with this password and open <a href="http://192.168.4.1">http://192.168.4.1</a>. This password is separate from your home Wi-Fi password.</p>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-title"><span class="number">03</span><div><h2>MQTT broker</h2><p class="subtitle">Your remote wake command arrives here.</p></div></div>
             <div class="fields">
               <div class="full port-row">
                 <div class="field"><label for="mqttHost">Broker address <span class="optional">optional</span></label><input id="mqttHost" name="mqttHost" maxlength="253" placeholder="mqtt.example.com" autocomplete="off" spellcheck="false" autocapitalize="none"><p class="hint">Hostname or IPv4 address, without a scheme or port. Leave blank to disable MQTT.</p></div>
@@ -61,7 +69,7 @@
           </section>
 
           <section class="section">
-            <div class="section-title"><span class="number">03</span><div><h2>Wake key</h2><p class="subtitle">Send one short USB keyboard press.</p></div></div>
+            <div class="section-title"><span class="number">04</span><div><h2>Wake key</h2><p class="subtitle">Send one short USB keyboard press.</p></div></div>
             <div class="fields">
               <div class="field"><label for="wakeKey">Keyboard key</label><select id="wakeKey" name="wakeKey"><option value="SHIFT">Shift (default)</option><option value="CTRL">Ctrl</option><option value="ALT">Alt</option><option value="SPACE">Space</option><option value="ENTER">Enter</option><option value="F13">F13</option></select><p class="hint">Shift avoids typing a character. Other keys may activate an application if the PC is already awake.</p></div>
               <div class="field"><label for="keyHoldMs">Press duration (milliseconds)</label><input id="keyHoldMs" name="keyHoldMs" type="number" min="20" max="500" step="1" value="100" required inputmode="numeric"><p class="hint">The key is released automatically. Allowed range: 20–500 ms.</p></div>
@@ -85,11 +93,11 @@
           <h2>Wake through MQTT</h2><p>Publish this command from your MQTT client using your broker credentials.</p>
           <pre id="mqttExample">Loading device topic…</pre>
           <p class="tiny">Keep retention off. A delivered command or USB report does not confirm that Windows has woken.</p>
-          <details class="help"><summary>Connection and recovery help</summary><p>For setup, join <code>ESP32_Config</code> without a Wi-Fi password and open <a href="http://192.168.4.1">http://192.168.4.1</a>. The configuration page opens directly with no login required.</p><p>After the configured Wi-Fi connects, <code>ESP32_Config</code> disappears. Open the device’s Wi-Fi IP address shown in the serial monitor or your router’s device list.</p><p>Use the native USB data port, not a USB-to-UART programming port. Windows must allow this USB keyboard to wake the PC. Wake from hibernation depends on the PC’s firmware and USB controller; the ESP32-S3 must stay powered.</p><p>To erase saved settings, hold <strong>BOOT for 10 seconds while the firmware is running</strong>, then release it to restart.</p></details>
+          <details class="help"><summary>Connection and recovery help</summary><p>For first setup, join <code>ESP32_Config</code> without a Wi-Fi password and open <a href="http://192.168.4.1">http://192.168.4.1</a>. Choose a device Wi-Fi password when saving your settings. The page itself requires no login.</p><p><code>ESP32_Config</code> stays visible even while the device is connected to your home Wi-Fi. To change settings later, join it using your device Wi-Fi password and open the same address. If you change the password, forget the saved network on your phone or laptop and reconnect.</p><p>Use the native USB data port, not a USB-to-UART programming port. Windows must allow this USB keyboard to wake the PC. Wake from hibernation depends on the PC’s firmware and USB controller; the ESP32-S3 must stay powered.</p><p>If you forget the device Wi-Fi password, hold <strong>BOOT for 10 seconds while the firmware is running</strong>, then release it. This erases all settings and restarts with an open setup network.</p></details>
         </section>
       </aside>
     </div>
-    <p class="recovery">If the saved Wi-Fi remains unavailable, the device brings back its setup access point so you can update the connection.</p>
+    <p class="recovery">To change settings, join ESP32_Config using your device Wi-Fi password and open http://192.168.4.1. The setup network remains available even if your home Wi-Fi is offline.</p>
     <footer><span>Wake Remote PC · Local device setup</span><span>ESP32-S3 · MQTT → USB keyboard</span></footer>
   </main>
   <script>
@@ -190,7 +198,7 @@
           text('usbDetail', s.usbMounted ? 'USB keyboard ready' : 'Check the native USB connection');
         }
         text('wakeReadiness', wakeInProgress() ? 'A wake request is in progress. Waiting for key release.' : (usbReady(s) ? 'Uses the saved key and press duration.' : 'Connect native USB and enable USB keyboard wake on the PC.'));
-        text('apState', s.apActive ? 'ESP32_Config active' : 'Off');
+        text('apState', s.apActive ? (s.apSsid || 'ESP32_Config') + (s.apPasswordSet ? ' · protected' : ' · open') : 'Starting…');
         text('uptime', uptime(s.uptimeSeconds));
         if (s.lastWake) text('lastWake', String(s.lastWake));
         const topic = s.commandTopic || (state.config ? state.config.topicPrefix + '/command' : '');
@@ -230,12 +238,16 @@
           $('wakeKey').value = c.wakeKey || 'SHIFT';
           $('keyHoldMs').value = c.keyHoldMs || 100;
           $('wifiPassword').value = '';
+          $('apPassword').value = '';
+          $('apPassword').required = !c.apPasswordSet;
           $('mqttPassword').value = '';
           $('clearWifiPassword').checked = !!c.wifiSsid && !c.wifiPasswordSet;
           $('clearMqttPassword').checked = false;
           text('wifiPasswordHint', c.wifiPasswordSet ? 'A password is saved. Leave blank to keep it for this network.' : 'Enter the network password, or select an open network.');
+          text('apPasswordHint', c.apPasswordSet ? 'A device Wi-Fi password is saved. Leave blank to keep it, or enter 8–63 printable ASCII characters to change it.' : 'Choose 8–63 printable ASCII characters to protect ESP32_Config. Required when saving settings.');
           text('mqttPasswordHint', c.mqttPasswordSet ? 'A password is saved. Leave blank to keep it.' : 'Leave blank if the broker does not require a password.');
           $('wifiPassword').placeholder = c.wifiPasswordSet ? 'Saved · leave blank to keep' : 'Enter network password';
+          $('apPassword').placeholder = c.apPasswordSet ? 'Saved · leave blank to keep' : 'Choose a device Wi-Fi password';
           $('mqttPassword').placeholder = c.mqttPasswordSet ? 'Saved · leave blank to keep' : 'Enter broker password';
           updateTls(false);
           updateButtons();
@@ -251,13 +263,20 @@
         state.stopped = true;
         clearTimeout(state.timer);
         updateButtons();
-        notice(message + '\n\nWhen Wi-Fi connects, ESP32_Config will disappear. Rejoin your usual network and open the device’s Wi-Fi IP address from the serial monitor or your router. If the connection fails, reconnect to ESP32_Config at http://192.168.4.1.');
+        const protectedAp = saved || state.config.apPasswordSet;
+        notice(message + '\n\nESP32_Config stays available after restart. Reconnect ' + (protectedAp ? 'using your device Wi-Fi password' : 'without a Wi-Fi password') + ' and open http://192.168.4.1. If you changed the password, forget the saved network on your phone or laptop and reconnect with the new password.');
         text('saveButton', saved ? 'Settings saved' : 'Device restarting');
       }
 
       $('configForm').addEventListener('submit', async event => {
         event.preventDefault();
         if (state.busy || !state.config || state.stopped) return;
+        const apPassword = $('apPassword').value;
+        if ((!apPassword && !state.config.apPasswordSet) || (apPassword && !/^[\x20-\x7e]{8,63}$/.test(apPassword))) {
+          notice('Choose a device Wi-Fi password with 8–63 printable ASCII characters.', true);
+          $('apPassword').focus();
+          return;
+        }
         if ($('wifiSsid').value !== state.config.wifiSsid && !$('wifiPassword').value && !$('clearWifiPassword').checked) {
           notice('You changed the network name. Enter its password, or explicitly select “Open network”.', true);
           $('wifiPassword').focus();
@@ -271,6 +290,7 @@
         const c = {
           wifiSsid: $('wifiSsid').value, wifiPassword: $('clearWifiPassword').checked ? '' : $('wifiPassword').value,
           clearWifiPassword: $('clearWifiPassword').checked,
+          apPassword,
           mqttHost: $('mqttHost').value.trim(), mqttPort: Number($('mqttPort').value),
           mqttUsername: $('mqttUsername').value, mqttPassword: $('clearMqttPassword').checked ? '' : $('mqttPassword').value,
           clearMqttPassword: $('clearMqttPassword').checked,

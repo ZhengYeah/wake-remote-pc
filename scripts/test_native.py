@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Compile core and actual USB state-machine tests without PlatformIO or an ESP32.
+"""Compile core, config-store, and USB state-machine tests without an ESP32.
 
 Uses CXX (default: c++) and optional CXXFLAGS, for example:
   CXXFLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' python3 scripts/test_native.py
 All generated files are kept in a temporary directory and removed on exit.
+Install project libraries first with `pio pkg install -e esp32-s3`, or set
+ARDUINOJSON_INCLUDE_DIR to the pinned ArduinoJson 6.21.5 src directory.
 """
 
 import os
@@ -17,6 +19,14 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent
     compiler = shlex.split(os.environ.get("CXX", "c++"))
     extra_flags = shlex.split(os.environ.get("CXXFLAGS", ""))
+    arduinojson = Path(os.environ.get(
+        "ARDUINOJSON_INCLUDE_DIR", str(root / ".pio" / "libdeps" / "esp32-s3" / "ArduinoJson" / "src")
+    ))
+    if not (arduinojson / "ArduinoJson.h").is_file():
+        raise SystemExit(
+            "ArduinoJson headers missing. Run `pio pkg install -e esp32-s3` first, "
+            "or set ARDUINOJSON_INCLUDE_DIR to ArduinoJson 6.21.5's src directory."
+        )
     with tempfile.TemporaryDirectory(prefix="wake-pc-tests-") as temporary:
         suffix = ".exe" if os.name == "nt" else ""
         executable = Path(temporary) / ("wake_core_tests" + suffix)
@@ -31,6 +41,18 @@ def main() -> None:
         ]
         subprocess.run(command, check=True)
         subprocess.run([str(executable)], check=True)
+
+        config_executable = Path(temporary) / ("wake_config_store_tests" + suffix)
+        config_command = common + [
+            "-I", str(root / "tests" / "config_stubs"),
+            "-I", str(arduinojson),
+            str(root / "src" / "wake_core.cpp"),
+            str(root / "src" / "config_store.cpp"),
+            str(root / "tests" / "test_config_store.cpp"),
+            "-o", str(config_executable),
+        ]
+        subprocess.run(config_command, check=True)
+        subprocess.run([str(config_executable)], check=True)
 
         usb_executable = Path(temporary) / ("wake_usb_tests" + suffix)
         usb_command = common + [

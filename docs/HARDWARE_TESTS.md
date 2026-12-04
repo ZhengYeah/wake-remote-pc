@@ -10,8 +10,10 @@ sleep states reported by `powercfg /a`. Keep credentials out of test reports.
 
 ## 1. Build, flash, and enumeration
 
-1. Run `python3 scripts/embed_web.py --check` and
-   `python3 scripts/test_native.py` on a host with Python 3 and a C++ compiler.
+1. Install dependencies with `pio pkg install -e esp32-s3`, then run
+   `python3 scripts/embed_web.py --check` and `python3 scripts/test_native.py`
+   on a host with Python 3 and a C++ compiler. Run
+   `node --test tests/test_portal.cjs` with Node.js.
 2. Run `pio run -e esp32-s3` and confirm the build succeeds.
 3. Flash using the board's UART connector. Open the 115200-baud UART monitor and
    reset the board.
@@ -30,33 +32,40 @@ the HID interface.
    and join it without a Wi-Fi password.
 2. Open `http://192.168.4.1/` and confirm the configuration page loads without a
    login or device key.
-3. Enter a valid Wi-Fi network, an MQTT TLS broker, username/password, its root CA
-   certificate, and the default SHIFT / 100 ms key settings. Save.
-4. Confirm connection to the chosen Wi-Fi and that `ESP32_Config` disappears.
-5. Open the portal at the station IP printed in the UART log. Confirm it loads
-   without a login and the intended settings are displayed.
+3. Enter a valid home Wi-Fi network, a separate device Wi-Fi password of 8–63
+   printable ASCII characters, an MQTT TLS broker, username/password, its root
+   CA certificate, and the default SHIFT / 100 ms key settings. Save.
+4. Confirm connection to the chosen home Wi-Fi and that `ESP32_Config` stays
+   visible. Confirm it rejects an incorrect device Wi-Fi password.
+5. Join `ESP32_Config` with the chosen device Wi-Fi password and reopen
+   `http://192.168.4.1/`. Confirm it loads without a page login and shows the
+   intended settings. The station IP printed in the UART log must also work.
 6. Disconnect **all** power to the board for several seconds, then reconnect it.
-7. Confirm automatic Wi-Fi and MQTT reconnection without re-entering settings.
+7. Confirm automatic home Wi-Fi and MQTT reconnection without re-entering
+   settings, and confirm `ESP32_Config` still accepts the saved device password.
 8. Confirm the device ID and topic prefix remain stable.
 
 When upgrading from firmware that stored a device key, confirm the existing
 Wi-Fi/MQTT configuration survives and the page opens without requesting that key.
+Upgrade a saved schema-1 configuration without a device Wi-Fi password. Confirm
+it still loads and its setup network is open; the next save must require a
+device Wi-Fi password without discarding the other saved settings.
 
 **Pass:** configuration survives complete loss of power, saved passwords are not
-returned in page/API data, and the AP closes after Wi-Fi connection.
+returned in page/API data, and the protected AP stays available after home Wi-Fi connects.
 
 ## 3. Missing and interrupted Wi-Fi
 
 | Case | Action | Expected result |
 | --- | --- | --- |
-| Saved network unavailable at boot | Temporarily switch off the configured router or boot out of its range. | After about 30 seconds, `ESP32_Config` becomes available. |
-| Incorrect password | Save a deliberately incorrect test-network password. | The board remains recoverable through the fallback AP; it does not loop through endless reboots. |
-| Network returns | Restore the configured access point without resetting the ESP32. | The ESP32 reconnects automatically, reconnects MQTT, and closes its setup AP. |
-| Network lost after normal operation | Turn off the access point after a successful connection. | The setup AP returns after about 30 seconds offline. |
-| Broker-only outage | Keep Wi-Fi running but stop the broker. | Wi-Fi remains connected, the setup AP stays closed, and the LAN settings page remains reachable. |
+| Saved network unavailable at boot | Temporarily switch off the configured router or boot out of its range. | `ESP32_Config` is available immediately after boot using its saved password. |
+| Incorrect password | Save a deliberately incorrect home-network password. | The board remains recoverable through its setup AP; it does not loop through endless reboots. |
+| Network returns | Restore the configured access point without resetting the ESP32. | The ESP32 reconnects automatically and reconnects MQTT; its setup AP remains visible. |
+| Network lost after normal operation | Turn off the home access point after a successful connection. | The setup AP remains available with its saved password. |
+| Broker-only outage | Keep Wi-Fi running but stop the broker. | Wi-Fi remains connected, and both the setup AP and LAN settings page remain reachable. |
 
-While fallback is active, confirm `ESP32_Config` can be joined without a Wi-Fi
-password. Open and use the configuration page during repeated station retries.
+During each case, join `ESP32_Config` with its device Wi-Fi password and use
+the configuration page at `http://192.168.4.1/` during repeated station retries.
 AP+STA share a Wi-Fi channel; a channel transition may require
 reconnecting the setup client, but the board must remain recoverable.
 
@@ -67,10 +76,18 @@ key, and a key hold duration outside 20–500 ms. Confirm each invalid update is
 rejected without replacing the previously working configuration.
 
 Reopen a saved configuration. Change only a nonsecret field, leaving password
-inputs blank, then save and reboot. Confirm the existing Wi-Fi and broker
-credentials still work. Separately test each explicit clear-password control
+inputs blank, then save and reboot. Confirm the existing home Wi-Fi, device
+Wi-Fi, and broker credentials still work. Separately test each explicit clear-password control
 against a test network/broker where an empty password is valid. Confirm the
 change takes effect and is not interpreted as “keep the old password.”
+
+For the device Wi-Fi password, test 8- and 63-character values. Reject 1–7
+characters, 64 characters, control characters, and non-ASCII characters without
+changing saved settings. Confirm the first save rejects an empty device
+password. After a password change, reconnect with the new password (forget the
+saved network if needed), confirm the old password fails, and confirm the
+home-network password was not changed. Verify API responses include only the
+`apPasswordSet` indicator, not the device password.
 
 Confirm `GET /api/config` and `GET /api/status` work without authentication.
 Send a POST request with a missing or incorrect `X-CSRF-Token`; confirm HTTP 403
@@ -188,8 +205,8 @@ different states. The acceptance result must name the state actually tested.
 1. With firmware already running, hold BOOT continuously for 10 seconds.
 2. Keep it held briefly after the clear-settings log appears; confirm firmware
    waits without restarting. Release BOOT and observe the reboot/setup behavior.
-3. Confirm saved Wi-Fi/MQTT settings are erased.
-4. Confirm `ESP32_Config` still accepts connections without a Wi-Fi password.
+3. Confirm saved home Wi-Fi, device Wi-Fi password, and MQTT settings are erased.
+4. Confirm `ESP32_Config` accepts connections without a Wi-Fi password again.
    Open the portal without a login or device key and complete provisioning.
 
 Do not hold BOOT while pressing RESET for this test; that combination selects
@@ -204,7 +221,7 @@ the ESP32 download bootloader.
 | Windows version and firmware version | |
 | USB host port and cable | |
 | First setup / persistence | |
-| Wi-Fi fallback / recovery | |
+| Persistent setup AP / password / Wi-Fi recovery | |
 | MQTT authentication / TLS / reconnect | |
 | Retained command rejection / cooldown | |
 | Key delivery and release | |

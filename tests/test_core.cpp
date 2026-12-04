@@ -22,6 +22,7 @@ wakepc::Config validConfig() {
     wakepc::Config config;
     config.wifiSsid = "Home Wi-Fi";
     config.wifiPassword = "correct horse battery staple";
+    config.apPassword = "device-secret";
     config.topicPrefix = "wake-remote-pc/123456";
     config.mqttHost = "mqtt.example.com";
     config.mqttUsername = "device-123456";
@@ -80,6 +81,25 @@ void testValidation() {
     CHECK(wakepc::validateConfig(config).empty());
     config.wifiPassword[12] = '\0';
     CHECK(!wakepc::validateConfig(config).empty());
+
+    config = good;
+    config.apPassword.clear();
+    CHECK(wakepc::validateConfig(config).empty());  // Legacy records can still load.
+    for (const auto length : {8u, 63u}) {
+        config.apPassword = std::string(length, 'p');
+        CHECK(wakepc::validateConfig(config).empty());
+    }
+    for (const auto length : {1u, 7u, 64u, 65u}) {
+        config.apPassword = std::string(length, 'a');
+        CHECK(!wakepc::validateConfig(config).empty());  // A 64-digit PSK is not an AP passphrase.
+    }
+    config.apPassword = " !#$%&~ ";
+    CHECK(wakepc::validateConfig(config).empty());  // Printable ASCII includes spaces.
+    for (const unsigned char value : {0x00, 0x1f, 0x7f, 0x80, 0xff}) {
+        config.apPassword = "device-secret";
+        config.apPassword[3] = static_cast<char>(value);
+        CHECK(!wakepc::validateConfig(config).empty());
+    }
 
     config = good;
     for (const char* host : {"mqtt", "broker.home.arpa", "192.168.1.10", "my-broker.example.com"}) {
@@ -157,65 +177,74 @@ void testValidation() {
 void testConnectivity() {
     wakepc::ConnectivityPolicy unconfigured(0, false);
     auto actions = unconfigured.update(0, false);
-    CHECK(actions.startAp && !actions.stopAp && !actions.connectStation);
+    CHECK(actions.startAp && !actions.connectStation);
     actions = unconfigured.update(60000, false);
-    CHECK(!actions.startAp && !actions.stopAp && !actions.connectStation);
+    CHECK(!actions.startAp && !actions.connectStation);
 
     wakepc::ConnectivityPolicy policy(100, true);
     actions = policy.update(100, false);
-    CHECK(actions.connectStation && !actions.startAp && !actions.stopAp);
+    CHECK(actions.connectStation && actions.startAp);  // AP is immediately available.
     actions = policy.update(30099, false);
-    CHECK(!actions.connectStation && !actions.startAp && !actions.stopAp);
+    CHECK(!actions.connectStation && !actions.startAp);
     actions = policy.update(30100, false);
-    CHECK(actions.connectStation && actions.startAp && !actions.stopAp);
+    CHECK(actions.connectStation && !actions.startAp);
     actions = policy.update(60100, false);
-    CHECK(actions.connectStation && !actions.startAp && !actions.stopAp);
+    CHECK(actions.connectStation && !actions.startAp);
     actions = policy.update(60101, true);
-    CHECK(!actions.connectStation && !actions.startAp && actions.stopAp);
+    CHECK(!actions.connectStation && !actions.startAp);  // Connecting does not stop AP.
     actions = policy.update(120000, true);
-    CHECK(!actions.connectStation && !actions.startAp && !actions.stopAp);
+    CHECK(!actions.connectStation && !actions.startAp);
 
-    // A long healthy connection must not make the next brief outage open AP.
+    // Reconnect immediately after an outage, with AP continuously requested.
     actions = policy.update(500000, false);
-    CHECK(actions.connectStation && !actions.startAp && !actions.stopAp);
+    CHECK(actions.connectStation && !actions.startAp);
     actions = policy.update(529999, false);
-    CHECK(!actions.connectStation && !actions.startAp && !actions.stopAp);
+    CHECK(!actions.connectStation && !actions.startAp);
     actions = policy.update(530000, false);
-    CHECK(actions.connectStation && actions.startAp && !actions.stopAp);
+    CHECK(actions.connectStation && !actions.startAp);
     actions = policy.update(530001, true);
-    CHECK(actions.stopAp && !actions.startAp && !actions.connectStation);
+    CHECK(!actions.startAp && !actions.connectStation);
 
-    // Successful association at the fallback boundary never starts a needless AP.
+    // Even an already-connected station needs AP on the first policy update.
+    wakepc::ConnectivityPolicy connectedAtBoot(0, true);
+    actions = connectedAtBoot.update(0, true);
+    CHECK(actions.startAp && !actions.connectStation);
+    actions = connectedAtBoot.update(1, true);
+    CHECK(!actions.startAp && !actions.connectStation);
+
+    // Short connection/outage transitions retry immediately without restarting AP.
     wakepc::ConnectivityPolicy quick(0, true);
-    CHECK(quick.update(0, false).connectStation);
+    actions = quick.update(0, false);
+    CHECK(actions.startAp && actions.connectStation);
     actions = quick.update(30000, true);
-    CHECK(!actions.startAp && !actions.stopAp && !actions.connectStation);
+    CHECK(!actions.startAp && !actions.connectStation);
     actions = quick.update(40000, false);
     CHECK(actions.connectStation && !actions.startAp);
     actions = quick.update(45000, true);
-    CHECK(!actions.startAp && !actions.stopAp);
+    CHECK(!actions.startAp && !actions.connectStation);
     actions = quick.update(100000, false);
     CHECK(actions.connectStation && !actions.startAp);
     actions = quick.update(129999, false);
-    CHECK(!actions.startAp);
+    CHECK(!actions.startAp && !actions.connectStation);
     actions = quick.update(130000, false);
-    CHECK(actions.startAp);
+    CHECK(!actions.startAp && actions.connectStation);
 }
 
 void testConnectivityWraparound() {
     const uint32_t start = std::numeric_limits<uint32_t>::max() - 9999;
     wakepc::ConnectivityPolicy policy(start, true);
-    CHECK(policy.update(start, false).connectStation);
-    auto actions = policy.update(static_cast<uint32_t>(start + 29999), false);
+    auto actions = policy.update(start, false);
+    CHECK(actions.startAp && actions.connectStation);
+    actions = policy.update(static_cast<uint32_t>(start + 29999), false);
     CHECK(!actions.startAp && !actions.connectStation);
     actions = policy.update(static_cast<uint32_t>(start + 30000), false);
-    CHECK(actions.startAp && actions.connectStation);
+    CHECK(!actions.startAp && actions.connectStation);
     actions = policy.update(static_cast<uint32_t>(start + 30001), true);
-    CHECK(actions.stopAp);
+    CHECK(!actions.startAp && !actions.connectStation);
     actions = policy.update(static_cast<uint32_t>(start + 35000), false);
     CHECK(actions.connectStation && !actions.startAp);
     actions = policy.update(static_cast<uint32_t>(start + 65000), false);
-    CHECK(actions.startAp && actions.connectStation);
+    CHECK(!actions.startAp && actions.connectStation);
 }
 
 }  // namespace

@@ -11,6 +11,7 @@ namespace wakepc {
 struct Config {
     std::string wifiSsid;
     std::string wifiPassword;
+    std::string apPassword;
     std::string mqttHost;
     std::string mqttUsername;
     std::string mqttPassword;
@@ -23,7 +24,8 @@ struct Config {
 };
 
 // Returns an empty string for a valid configuration, otherwise a user-facing
-// error. An empty MQTT host disables MQTT for Wi-Fi-only staged setup.
+// error. An empty MQTT host disables MQTT for Wi-Fi-only staged setup. An empty
+// AP password is accepted here for legacy settings; configuration saves require one.
 std::string validateConfig(const Config& config);
 
 // The command protocol deliberately accepts exactly the four ASCII bytes "wake".
@@ -35,24 +37,21 @@ bool elapsed(uint32_t now, uint32_t since, uint32_t interval);
 
 struct ConnectivityActions {
     bool startAp = false;
-    bool stopAp = false;
     bool connectStation = false;
 };
 
 class ConnectivityPolicy {
 public:
-    static const uint32_t kFallbackDelayMs = 30000;
     static const uint32_t kRetryIntervalMs = 30000;
 
     ConnectivityPolicy(uint32_t startMs, bool hasWifi);
     ConnectivityActions update(uint32_t now, bool connected);
 
 private:
-    uint32_t disconnectedSinceMs_;
     uint32_t lastAttemptMs_;
     bool hasWifi_;
     bool wasConnected_ = false;
-    bool apActive_ = false;
+    bool apRequested_ = false;
     bool stationAttempted_ = false;
 };
 
