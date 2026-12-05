@@ -69,23 +69,6 @@ The device Wi-Fi password can be changed but not cleared through the form.
 If forgotten, hold BOOT for 10 seconds while running, then release it to erase all settings and reopen setup. 
 Passwords are not returned in the status/config response.
 
-### Keyboard options
-
-| Setting | Values |
-| --- | --- |
-| Key | `SHIFT` (default), `CTRL`, `ALT`, `SPACE`, `ENTER`, `F13` |
-| Hold duration | 20–500 ms; default 100 ms |
-| Minimum interval between accepted wake requests | 5 seconds |
-
-The default `SHIFT` press avoids typing a character into the active application.
-If the PC is already awake, the selected key is still sent; 
-`SPACE` or `ENTER` can therefore interact with whatever application currently has focus. 
-The firmware releases the key after the selected hold interval. 
-
-The web portal's **Send wake command** button tests the same USB path locally,
-independently of the MQTT broker. It uses the **saved** key settings; 
-save any edits before testing a different key or hold duration.
-
 ## Prepare Windows
 
 First verify that Windows sees the native USB connection as a keyboard. 
