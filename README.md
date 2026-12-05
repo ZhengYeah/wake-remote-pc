@@ -4,15 +4,12 @@ An ESP32-S3 receives a wake command over MQTT and sends a short USB keyboard
 press to a Windows PC. The board stays online while the PC sleeps or hibernates,
 so you can wake the PC before connecting with your remote desktop application.
 
-Wi-Fi, MQTT, and keyboard settings are configured in a local web interface and
-saved in ESP32 nonvolatile storage. No credentials need to be compiled into the
-firmware.
 
 ![Configure the ESP32-S3 locally, publish a wake command through the MQTT broker, and connect with a remote desktop app after the board wakes the Windows PC over native USB.](docs/usage-framework.png)
 
 ## Hardware and compatibility
 
-The supplied PlatformIO target is **ESP32-S3**, using its **native USB port** as the keyboard connection. 
+The supplied PlatformIO target is **ESP32-S3**, using its **native USB port** as the keyboard connection. It might work on other ESP32 boards, but the firmware is not tested on them. 
 
 You need:
 
@@ -20,7 +17,7 @@ You need:
 - An always-on power source for the board.
 - A 2.4 GHz Wi-Fi network available while the PC is asleep.
 - An MQTT broker reachable by both the board and your remote MQTT client.
-- A PC whose USB controller, firmware, and Windows configuration support waking from the intended power state using a USB keyboard.
+- A PC whose USB controller and Windows configuration support waking from the intended power state using a USB keyboard.
 
 **Hibernation wake is a hardware capability, not something firmware can guarantee.** 
 Test sleep and explicit hibernation separately.
@@ -31,12 +28,11 @@ Test sleep and explicit hibernation separately.
 | --- | --- |
 | First setup | The board starts the open `ESP32_Config` network. Choose a device Wi-Fi password when saving settings. |
 | Device Wi-Fi | `ESP32_Config` remains visible on every boot, including while connected to home Wi-Fi. Join it and open `http://192.168.4.1/` to edit settings. |
-| Saved network unavailable | The setup AP remains available using its saved password while the board retries the home network every 30 seconds. |
 | Successful Wi-Fi connection | Both the setup AP and the board's LAN IP can reach the settings page without a page login. |
 | MQTT setup | Broker hostname/address, port, username, password, TLS CA certificate, and topic prefix are configurable in the web page. |
 | Persistent settings | Home Wi-Fi, device Wi-Fi password, MQTT, and keyboard settings survive power cycles in Preferences/NVS. |
 | USB wake | A short configurable keyboard press, with explicit USB remote-wakeup signaling when the host has suspended and armed the device. |
-| Recovery | Hold BOOT (if available) for 10 seconds while firmware is running, then release it to restart with cleared configuration. |
+| Recovery | Hold BOOT for 10 seconds while firmware is running, then release it to restart with cleared configuration. |
 
 ## Build and flash
 
@@ -82,28 +78,28 @@ Use the UART connector for logs or independent power as appropriate.
 
 1. For first setup, power on the board and join **`ESP32_Config`** without a Wi-Fi password.
    Your phone or laptop may warn that the network has no Internet access; stay connected.
-2. Open **http://192.168.4.1/**. The configuration page opens without a login or device key. If a captive-portal window does not appear, enter this address directly using HTTP.
-3. Enter your home Wi-Fi SSID and password. Under **Device Wi-Fi**, choose a separate password for `ESP32_Config` using 8–63 printable ASCII characters.
+2. Open **http://192.168.4.1/**. The configuration page opens without a login or device key. If a captive-portal window does not appear, 
+   enter this address directly using HTTP.
+3. Choose your home Wi-Fi from **Available networks** and enter its password. 
+   The device scans nearby 2.4 GHz networks when the page loads; use **Scan again** to refresh the list. 
+   Selecting an open network checks **Open network (clear saved password)** automatically. 
+   Under **Device Wi-Fi**, choose a separate password for `ESP32_Config` using 8–63 printable ASCII characters.
 4. Enter your MQTT broker settings and choose the wake key.
    For an Internet broker, keep TLS enabled and provide the broker's trusted root CA certificate in PEM format. 
    Use the broker's TLS hostname, not a URL with `mqtt://` or `https://`.
 5. Save the configuration. The board reboots after approximately two seconds and connects using the saved settings.
    `ESP32_Config` stays visible and now requires your device Wi-Fi password.
 
-To change settings later, join **`ESP32_Config`** with your device Wi-Fi password
-and open **http://192.168.4.1/**. You do not need to find the board's LAN IP.
+To change settings later, join **`ESP32_Config`** with your device Wi-Fi password and open **http://192.168.4.1/**.
 The page is also available at that LAN IP when connected to your home network.
 After changing the device Wi-Fi password, forget the saved `ESP32_Config`
 network on your phone or laptop if it cannot reconnect, then join with the new password.
-Upgrading from firmware with a device key removes the old key while preserving saved Wi-Fi, MQTT, and keyboard settings.
-Existing configurations without a device Wi-Fi password keep an open setup
-network until the next settings save, which requires choosing that password.
 
 You can leave the MQTT host empty to finish Wi-Fi setup first and configure MQTT later.
 Blank stored password fields in the form mean **keep the saved value**; 
-home Wi-Fi and MQTT have explicit clear controls. The device Wi-Fi password
-can be changed but not cleared through the form. If forgotten, hold BOOT for
-10 seconds while running, then release it to erase all settings and reopen setup.
+home Wi-Fi and MQTT have explicit clear controls. 
+The device Wi-Fi password can be changed but not cleared through the form. 
+If forgotten, hold BOOT for 10 seconds while running, then release it to erase all settings and reopen setup. 
 Passwords are not returned in the status/config response.
 
 ### Keyboard options
@@ -178,20 +174,6 @@ Useful USB result codes are:
 | `cooldown` | Another request was accepted less than 5 seconds ago. |
 | `expired_command` | A queued request was not handled within 10 seconds and was discarded. |
 
-## Recovery and troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| No `ESP32_Config` network | The setup network should remain visible. Check power and restart the board; inspect the UART log if it still does not appear. |
-| Cannot join setup Wi-Fi | Use the device Wi-Fi password, which is separate from the home Wi-Fi password. After changing it, forget the saved network and reconnect. First setup and factory reset use an open network. |
-| Forgotten device Wi-Fi password | If the LAN portal is reachable, set a new device Wi-Fi password there. Otherwise hold BOOT for 10 seconds while running, then release it to clear all settings. |
-| Saved Wi-Fi is wrong | Join `ESP32_Config` with its saved password and correct the home network settings at `http://192.168.4.1/`. |
-| MQTT stays disconnected | Verify hostname, TLS switch, port, root CA, credentials, broker ACL, and SNTP connectivity. |
-| No keyboard in Windows | Use the native USB/OTG connector and a data cable; the UART connector alone cannot expose the HID keyboard. |
-| Works awake, fails asleep | Check whether the host armed remote wake, the board stayed online, and the particular PC port supports the intended sleep state. |
-| Sleep works, hibernate fails | Investigate motherboard/USB-controller S4 support. A successful sleep test does not establish hibernation support. |
-| Board disappears from MQTT during hibernation | Its power source may have turned off. Provide board-supported independent power. |
-| Repeated requests appear ignored | Wait at least 5 seconds and publish exactly `wake` with retain disabled. |
 
 ## Source and testing
 
@@ -205,6 +187,7 @@ networking and USB integration:
 | `src/mqtt_service.cpp` | Background MQTT task, TLS, reconnects, command validation, status, and results. |
 | `src/config_store.cpp` | Versioned single-record NVS settings and safe credential updates. |
 | `src/wake_core.cpp` | Hardware-independent settings validation and connectivity policy. |
+| `src/wifi_scan.cpp` | Asynchronous Wi-Fi scans with bounded, deduplicated results. |
 | `web/index.html` | Editable HTML/CSS/JavaScript source for the configuration portal. |
 | `include/web_portal.h` | Generated portal header; served directly from the firmware. |
 | `scripts/embed_web.py` | Regenerates the portal header or checks that it matches its HTML source. |
@@ -212,6 +195,7 @@ networking and USB integration:
 | `tests/test_core.cpp` | Native tests for portable logic. |
 | `tests/test_config_store.cpp` | Native checks for saved credentials, device Wi-Fi passwords, and configuration migration. |
 | `tests/test_usb_wake.cpp` | USB state-machine tests using host-side USB stubs. |
+| `tests/test_wifi_scan.cpp` | Wi-Fi scan lifecycle, result filtering, limits, and timeout tests using host-side stubs. |
 | `tests/test_portal.cjs` | Portal form, password, status, and restart-flow checks using Node.js. |
 
 Run the native tests with a C++ compiler and Python 3. Install the pinned
@@ -263,9 +247,12 @@ The GET configuration exposes only `apPasswordSet`, never the password itself.
 | --- | --- |
 | `GET /api/config` | Public configuration fields, saved-password indicators, and current CSRF token. |
 | `GET /api/status` | Wi-Fi, MQTT, USB, and last wake-result state. |
+| `POST /api/wifi/scan` | Start an asynchronous Wi-Fi scan, or reuse a running/recent scan; requires the CSRF token. |
+| `GET /api/wifi/scan` | Poll scan state and retrieve nearby networks with SSID, RSSI, and open-network indicator. |
 | `POST /api/config` | Validate a complete settings JSON object, save it, and schedule restart. |
 | `POST /api/wake` | Request a key sequence; accepted requests return HTTP 202. |
 | `POST /api/reboot` | Restart using saved settings; accepted requests return HTTP 202. |
+
 
 ## References
 

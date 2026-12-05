@@ -13,6 +13,7 @@
 #include "usb_wake.h"
 #include "wake_core.h"
 #include "web_portal.h"
+#include "wifi_scan.h"
 
 using wakepc::Config;
 using wakepc::WakeResult;
@@ -23,6 +24,8 @@ Preferences preferences;
 WebServer server(80);
 DNSServer dns;
 wakepc::ConnectivityPolicy connectivity(0, false);
+wakepc::WifiScanner wifiScanner;
+bool stationConnectPending = false;
 QueueHandle_t wakeRequests = nullptr;
 QueueHandle_t wakeResults = nullptr;
 std::string deviceId;
@@ -111,6 +114,26 @@ bool requestWake(bool fromMqtt, WakeResult& error) {
   return true;
 }
 
+void sendWifiScan() {
+  if (wifiScanner.state() == wakepc::WifiScanState::Failed) {
+    sendMessage(503, "Wi-Fi search could not finish. Wait ten seconds and try again, or enter the network name manually.",
+                wifiScanner.errorCode());
+    return;
+  }
+  DynamicJsonDocument document(8192);
+  document["state"] = wifiScanner.busy() ? "scanning" :
+      wifiScanner.state() == wakepc::WifiScanState::Complete ? "complete" : "idle";
+  JsonArray networks = document.createNestedArray("networks");
+  for (size_t i = 0; i < wifiScanner.count(); ++i) {
+    const auto& network = wifiScanner.network(i);
+    JsonObject item = networks.createNestedObject();
+    item["ssid"] = network.ssid;
+    item["rssi"] = network.rssi;
+    item["open"] = network.open;
+  }
+  sendJson(wifiScanner.busy() ? 202 : 200, document);
+}
+
 void installRoutes() {
   const char* collected[] = {"X-CSRF-Token", "Content-Type"};
   server.collectHeaders(collected, 2);
@@ -124,6 +147,16 @@ void installRoutes() {
     document["csrfToken"] = csrfToken;
     wakepc::configToJson(config, document.createNestedObject("config"), false);
     sendJson(200, document);
+  });
+  server.on("/api/wifi/scan", HTTP_GET, sendWifiScan);
+  server.on("/api/wifi/scan", HTTP_POST, [] {
+    if (!validateMutation()) return;
+    wifiScanner.start(millis());
+    // Resume an interrupted connection attempt as soon as scanning finishes.
+    if (wifiScanner.busy() && WiFi.status() != WL_CONNECTED && !config.wifiSsid.empty()) {
+      stationConnectPending = true;
+    }
+    sendWifiScan();
   });
   server.on("/api/status", HTTP_GET, [] {
     StaticJsonDocument<2048> document;
@@ -232,8 +265,12 @@ void pollConnectivity() {
   const auto actions = connectivity.update(millis(), connected);
   if (actions.startAp) startAccessPoint();
   if (!apActive && wakepc::elapsed(millis(), lastApAttempt, 5000)) startAccessPoint();
-  if (actions.connectStation) {
+  if (actions.connectStation) stationConnectPending = true;
+  if (connected) stationConnectPending = false;
+  if (stationConnectPending && !wifiScanner.busy()) {
+    stationConnectPending = false;
     WiFi.disconnect(false, false);
+    WiFi.setMinSecurity(config.wifiPassword.empty() ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK);
     WiFi.begin(config.wifiSsid.c_str(), config.wifiPassword.c_str());
     Serial.println("[Wi-Fi] Trying the saved network.");
   }
@@ -327,6 +364,7 @@ void loop() {
     delay(2);
     return;
   }
+  wifiScanner.poll(millis());
   pollConnectivity();
   if (apActive) dns.processNextRequest();
   server.handleClient();

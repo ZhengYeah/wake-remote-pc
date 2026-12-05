@@ -9,24 +9,51 @@ const test = require('node:test');
 const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-async function portal(apPasswordSet, failSave = false, postGate) {
+const settle = () => new Promise(setImmediate);
+
+function element(tagName = '') {
+  return { tagName: tagName.toUpperCase(), value: '', checked: false, disabled: false, hidden: false,
+    textContent: '', children: [], listeners: {},
+    get options() { return this.children; },
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    appendChild(child) { this.children.push(child); return child; },
+    append(...children) { this.children.push(...children); },
+    replaceChildren(...children) { this.children = children; this.value = ''; },
+    setAttribute(name, value) { this[name] = value; },
+    focus() { this.focused = true; } };
+}
+
+async function portal(apPasswordSet, failSave = false, postGate, options = {}) {
   const nodes = {};
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) {
-    nodes[id] = { value: '', checked: false, disabled: false, hidden: false,
-      textContent: '', listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; },
-      focus() { this.focused = true; } };
+    nodes[id] = element();
   }
   const config = { wifiSsid: 'Home', wifiPasswordSet: true, apPasswordSet,
     mqttHost: '', mqttUsername: '', mqttPasswordSet: false, mqttTls: false,
-    mqttPort: 1883, topicPrefix: 'wake/test', wakeKey: 'SHIFT', keyHoldMs: 100 };
+    mqttPort: 1883, topicPrefix: 'wake/test', wakeKey: 'SHIFT', keyHoldMs: 100, ...options.config };
   const posts = [];
+  const scanRequests = [];
+  const timers = new Map();
+  let timerId = 0;
   vm.runInNewContext(script, {
-    document: { getElementById: id => { assert.ok(nodes[id], 'Unknown element: ' + id); return nodes[id]; } },
+    document: {
+      getElementById: id => { assert.ok(nodes[id], 'Unknown element: ' + id); return nodes[id]; },
+      createElement: element
+    },
     window: { confirm: () => true }, AbortController,
-    setTimeout: () => 1, clearTimeout: () => {},
+    setTimeout: (fn, delay) => { timers.set(++timerId, { fn, delay }); return timerId; },
+    clearTimeout: id => timers.delete(id),
     fetch: async (url, options) => {
       let body;
       let ok = true;
+      if (url === '/api/wifi/scan') {
+        const scan = { method: options.method, headers: options.headers,
+          body: options.body === undefined ? undefined : JSON.parse(options.body) };
+        scanRequests.push(scan);
+        const reply = await scanResponse(scan, scanRequests.length - 1);
+        return { ok: reply.ok !== false, status: reply.status || 200,
+          json: async () => reply.body || reply };
+      }
       if (options.method === 'GET') {
         body = url === '/api/config' ? { config, csrfToken: 'test-token' } : {
           wifiConnected: true, ip: '192.168.1.12', apActive: true,
@@ -43,9 +70,33 @@ async function portal(apPasswordSet, failSave = false, postGate) {
       return { ok, status: ok ? 200 : 507, json: async () => body };
     }
   });
-  await new Promise(setImmediate); // Finish initial config/status requests.
+  function scanResponse(request, index) {
+    if (options.scanHandler) return options.scanHandler(request, index);
+    const replies = options.scanResponses || [{ state: 'complete', networks: [] }];
+    return replies[Math.min(index, replies.length - 1)];
+  }
+  await settle(); // Finish initial config/status requests and any immediate scan.
   assert.equal(nodes.configFields.disabled, false);
-  return { nodes, posts, submit: () => nodes.configForm.listeners.submit({ preventDefault() {} }) };
+  return {
+    nodes, posts, scanRequests, timers,
+    submit: () => nodes.configForm.listeners.submit({ preventDefault() {} }),
+    async tickScan() {
+      const timer = [...timers.entries()].find(([, timer]) => timer.delay === 1000);
+      if (!timer) return false;
+      timers.delete(timer[0]);
+      timer[1].fn();
+      await settle();
+      return true;
+    },
+    async choose(index) {
+      nodes.wifiNetworks.value = String(index);
+      await nodes.wifiNetworks.listeners.change();
+    },
+    async editSsid(ssid) {
+      nodes.wifiSsid.value = ssid;
+      await nodes.wifiSsid.listeners.input();
+    }
+  };
 }
 
 test('first save requires a valid device password before sending any request', async () => {
@@ -147,4 +198,196 @@ test('failed wake and restart requests restore controls without stopping the pag
     await app.nodes[button].listeners.click();
     assert.equal(app.posts.length, 2);
   }
+});
+
+const nearbyNetworks = [
+  { ssid: 'Home', rssi: -43, open: false },
+  { ssid: 'Guest', rssi: -68, open: true },
+  { ssid: 'Other home', rssi: -81, open: false }
+];
+const completeScan = { state: 'complete', networks: nearbyNetworks };
+
+test('loading settings scans with CSRF and leaves the saved network unmodified', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [completeScan] });
+  assert.equal(app.scanRequests.length, 1);
+  assert.equal(app.scanRequests[0].method, 'POST');
+  assert.equal(app.scanRequests[0].headers['X-CSRF-Token'], 'test-token');
+  assert.deepEqual(app.scanRequests[0].body, {});
+  assert.equal(app.nodes.wifiNetworks.options.length, 4);
+  assert.equal(app.nodes.wifiNetworks.value, '');
+  assert.equal(app.nodes.wifiSsid.value, 'Home');
+  assert.equal(app.nodes.wifiPassword.value, '');
+  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.scanWifiButton.disabled, false);
+  assert.equal(app.posts.length, 0);
+});
+
+test('an asynchronous scan polls without blocking other controls or replacing edits', async () => {
+  const app = await portal(true, false, undefined, {
+    scanResponses: [{ state: 'scanning' }, { state: 'scanning' }, completeScan]
+  });
+  assert.equal(app.nodes.scanWifiButton.disabled, true);
+  assert.equal(app.nodes.configFields.disabled, false);
+  assert.equal(app.nodes.wakeButton.disabled, false);
+  await app.nodes.scanWifiButton.listeners.click();
+  assert.equal(app.scanRequests.length, 1, 'Repeated clicks must not start another scan.');
+  await app.editSsid('Unsaved hidden network');
+  app.nodes.wifiPassword.value = 'unsaved-password';
+  assert.equal(await app.tickScan(), true);
+  assert.equal(app.nodes.scanWifiButton.disabled, true);
+  assert.equal(await app.tickScan(), true);
+  assert.deepEqual(app.scanRequests.map(request => request.method), ['POST', 'GET', 'GET']);
+  assert.equal(app.nodes.wifiSsid.value, 'Unsaved hidden network');
+  assert.equal(app.nodes.wifiPassword.value, 'unsaved-password');
+  assert.equal(app.nodes.wifiNetworks.disabled, false);
+  assert.equal(app.nodes.scanWifiButton.disabled, false);
+  assert.equal(await app.tickScan(), false);
+});
+
+test('selecting an open network clears the previous password and saves the chosen SSID', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [completeScan] });
+  app.nodes.wifiPassword.value = 'password-for-home';
+  await app.choose(1);
+  assert.equal(app.nodes.wifiSsid.value, 'Guest');
+  assert.equal(app.nodes.wifiPassword.value, '');
+  assert.equal(app.nodes.clearWifiPassword.checked, true);
+  assert.equal(app.nodes.wifiPassword.disabled, true);
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, 'Guest');
+  assert.equal(app.posts[0].body.wifiPassword, '');
+  assert.equal(app.posts[0].body.clearWifiPassword, true);
+});
+
+test('selecting a different protected network requires its password and clears open-network state', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [completeScan] });
+  await app.choose(1);
+  await app.choose(2);
+  assert.equal(app.nodes.wifiSsid.value, 'Other home');
+  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiPassword.disabled, false);
+  assert.doesNotMatch(app.nodes.wifiPasswordHint.textContent, /password is saved/);
+  await app.submit();
+  assert.equal(app.posts.length, 0);
+  assert.equal(app.nodes.wifiPassword.focused, true);
+  app.nodes.wifiPassword.value = 'other-network-password';
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, 'Other home');
+  assert.equal(app.posts[0].body.wifiPassword, 'other-network-password');
+  assert.equal(app.posts[0].body.clearWifiPassword, false);
+});
+
+test('choosing the saved network keeps its saved password and any same-network edit', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [completeScan] });
+  app.nodes.wifiPassword.value = 'replacement-password';
+  await app.choose(0);
+  assert.equal(app.nodes.wifiPassword.value, 'replacement-password');
+  app.nodes.wifiPassword.value = '';
+  await app.choose(0);
+  assert.match(app.nodes.wifiPasswordHint.textContent, /password is saved/);
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, 'Home');
+  assert.equal(app.posts[0].body.wifiPassword, '');
+  assert.equal(app.posts[0].body.clearWifiPassword, false);
+});
+
+test('a saved open SSID now listed as protected requires a password before saving', async () => {
+  const app = await portal(true, false, undefined, {
+    config: { wifiPasswordSet: false }, scanResponses: [completeScan]
+  });
+  assert.equal(app.nodes.clearWifiPassword.checked, true);
+  await app.choose(0);
+  assert.equal(app.nodes.wifiSsid.value, 'Home');
+  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiPassword.disabled, false);
+  await app.submit();
+  assert.equal(app.posts.length, 0);
+  assert.match(app.nodes.notice.textContent, /Enter the password for this network/);
+  assert.equal(app.nodes.wifiPassword.focused, true);
+  app.nodes.wifiPassword.value = 'newly-protected-password';
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, 'Home');
+  assert.equal(app.posts[0].body.wifiPassword, 'newly-protected-password');
+  assert.equal(app.posts[0].body.clearWifiPassword, false);
+});
+
+test('hidden network entry remains available after selecting an open network', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [completeScan] });
+  await app.choose(1);
+  await app.editSsid('Hidden Wi-Fi');
+  assert.equal(app.nodes.wifiNetworks.value, '');
+  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiPassword.disabled, false);
+  app.nodes.wifiPassword.value = 'hidden-network-password';
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, 'Hidden Wi-Fi');
+  assert.equal(app.posts[0].body.wifiPassword, 'hidden-network-password');
+});
+
+test('network names are rendered as text and selected without trimming or HTML interpretation', async () => {
+  const ssid = ' <img onerror=x> & "网络" ';
+  const app = await portal(true, false, undefined, {
+    scanResponses: [{ state: 'complete', networks: [{ ssid, rssi: -55, open: true }] }]
+  });
+  const option = app.nodes.wifiNetworks.options[1];
+  assert.ok(option.textContent.startsWith(ssid + ' · '));
+  assert.equal(option.children.length, 0);
+  await app.choose(0);
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, ssid);
+});
+
+test('empty, failed, and invalid scans allow retry while retaining the saved settings', async () => {
+  for (const response of [
+    { state: 'complete', networks: [] },
+    { ok: false, status: 503, body: { message: 'Wi-Fi scan failed.' } },
+    { state: 'idle' }
+  ]) {
+    const app = await portal(true, false, undefined, { scanResponses: [response, completeScan] });
+    assert.equal(app.nodes.scanWifiButton.disabled, false);
+    assert.match(app.nodes.wifiScanStatus.textContent, /[Ss]can again/);
+    assert.match(app.nodes.wifiScanStatus.textContent, /manually/);
+    assert.equal(app.nodes.wifiSsid.value, 'Home');
+    assert.equal(app.nodes.clearWifiPassword.checked, false);
+    await app.nodes.scanWifiButton.listeners.click();
+    assert.equal(app.nodes.wifiNetworks.options.length, 4);
+    assert.equal(app.scanRequests.length, 2);
+    assert.equal(app.scanRequests[1].method, 'POST');
+    assert.equal(app.nodes.configFields.disabled, false);
+  }
+});
+
+test('a scan that never completes stops polling and permits retry', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [{ state: 'scanning' }] });
+  let ticks = 0;
+  while (ticks < 25 && await app.tickScan()) ticks++;
+  assert.ok(ticks > 0 && ticks < 25, 'Scanning must finish within a bounded number of polls.');
+  assert.match(app.nodes.wifiScanStatus.textContent, /timed out/);
+  assert.match(app.nodes.wifiScanStatus.textContent, /[Ss]can again/);
+  assert.equal(app.nodes.scanWifiButton.disabled, false);
+  assert.equal(app.nodes.configFields.disabled, false);
+});
+
+test('restarting cancels scheduled scan polls and keeps all scan controls disabled', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [{ state: 'scanning' }] });
+  await app.nodes.rebootButton.listeners.click();
+  assert.equal(await app.tickScan(), false);
+  assert.equal(app.scanRequests.length, 1);
+  assert.equal(app.nodes.scanWifiButton.disabled, true);
+  assert.equal(app.nodes.wifiNetworks.disabled, true);
+});
+
+test('a scan reply arriving after restart cannot change the form or enable controls', async () => {
+  let finishScan;
+  const gate = new Promise(resolve => { finishScan = resolve; });
+  const app = await portal(true, false, undefined, { scanHandler: () => gate });
+  await app.nodes.rebootButton.listeners.click();
+  const previousOptions = app.nodes.wifiNetworks.options.length;
+  finishScan(completeScan);
+  await settle();
+  assert.equal(app.nodes.wifiNetworks.options.length, previousOptions);
+  assert.equal(app.nodes.wifiSsid.value, 'Home');
+  assert.equal(app.nodes.configFields.disabled, true);
+  assert.equal(app.nodes.scanWifiButton.disabled, true);
+  assert.equal(app.nodes.wifiNetworks.disabled, true);
+  assert.equal(await app.tickScan(), false);
 });

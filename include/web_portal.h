@@ -16,6 +16,7 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
     .status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:0 0 24px}.status{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:17px 19px;min-height:109px}.status-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:650;margin-bottom:7px}.dot{width:8px;height:8px;display:inline-block;border-radius:50%;background:#9baaa8}.dot.good{background:#17967c}.dot.warn{background:#ca943e}.status strong{display:block;font-weight:650;font-size:16px;line-height:1.35}.status small{display:block;color:var(--muted);margin-top:5px;font-size:12px;overflow-wrap:anywhere}.status-error{font-size:13px;color:var(--amber);margin:-11px 0 20px}
     .layout{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:23px;align-items:start}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}.section{padding:26px 28px;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0}.section-title{display:flex;gap:12px;align-items:center;margin-bottom:20px}.number{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:9px;background:var(--soft);color:var(--teal);font-weight:700;font-size:12px}h2{font-size:17px;line-height:1.4;margin:0;font-weight:700;letter-spacing:-.015em}.subtitle{color:var(--muted);font-size:12px;margin:3px 0 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:17px 18px}.full{grid-column:1/-1}.field label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.optional{font-size:11px;color:var(--muted);font-weight:450;margin-left:4px}input:not([type=checkbox]),textarea,select{display:block;width:100%;min-width:0;border:1px solid #cbd9d6;border-radius:8px;background:white;color:var(--ink);padding:10px 11px;outline:none;transition:border-color .15s,box-shadow .15s}input:focus,textarea:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px #087b7214}input:disabled,textarea:disabled,select:disabled{background:#f3f6f5;color:#7b8d8b}input::placeholder,textarea::placeholder{color:#8d9c9a;font-size:13px}textarea{resize:vertical;min-height:136px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}.hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5}.check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--muted);margin:9px 0 0}.check input{margin:3px 0 0;width:15px;height:15px;accent-color:var(--teal);flex:none}.check label{font-weight:450!important;margin:0!important;font-size:12px!important}.tls{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f8faf9;margin:1px 0 0}.tls .check{margin:0}.tls label{color:var(--ink)}.tls .hint{margin:4px 0 0 24px}.port-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:18px}fieldset{border:0;padding:0;margin:0;min-width:0}.actions{padding:21px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}.actions p{margin:0;font-size:12px;color:var(--muted);max-width:260px}.primary,.secondary,.text-button{border-radius:9px;padding:11px 17px;font-size:13px;font-weight:650;line-height:1.4}.primary{background:var(--teal);color:white;border:1px solid var(--teal);white-space:nowrap}.primary:hover:not(:disabled){background:var(--teal-dark)}.secondary{background:white;color:var(--ink);border:1px solid #cbd9d6}.secondary:hover:not(:disabled){background:#f5f9f7}.text-button{background:none;border:0;padding:0;color:var(--teal)}
     .side{display:grid;gap:18px}.side .card{padding:24px}.side h2{font-size:16px}.side p{font-size:13px;color:var(--muted);margin:10px 0 18px}.wake-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--soft);color:var(--teal);margin-bottom:15px}.wake-icon svg{width:23px;height:23px}.wide{width:100%}.side .last-wake{margin:10px 0 0;font-size:12px;overflow-wrap:anywhere}.details{margin-top:19px;padding-top:16px;border-top:1px solid var(--line);font-size:12px}.detail-row{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.detail-row span:first-child{color:var(--muted)}.detail-row span:last-child{text-align:right;overflow-wrap:anywhere}.side pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7f5;border:1px solid var(--line);border-radius:10px;margin:13px 0 0;padding:12px;font:11px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;color:#35554e}.side .tiny{font-size:11px;margin:10px 0 0}.help{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--teal)}.help p{font-size:12px;margin:11px 0 0}code{font: .95em ui-monospace,SFMono-Regular,Consolas,monospace}footer{display:flex;justify-content:space-between;gap:16px;font-size:11px;color:var(--muted);padding:22px 2px 0}.notice{border-radius:12px;border:1px solid #bcded4;background:#eaf6f1;color:#245e50;padding:14px 17px;font-size:13px;margin:0 0 20px;white-space:pre-line;overflow-wrap:anywhere}.notice.error{border-color:#e6c3bd;background:#fff3ef;color:#8e3e31}.loading{font-size:13px;color:var(--muted);padding:14px 0}.recovery{font-size:12px;color:var(--muted);margin:19px 0 0;line-height:1.6}
+    .network-picker{display:flex;gap:10px;align-items:stretch}.network-picker select{flex:1;width:0}.network-picker button{flex:none}.hint.error{color:var(--red)}
     @media(max-width:880px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side .card{padding:22px}.wrap{max-width:760px}.actions p{max-width:none}.status{padding:15px}.status strong{font-size:14px}}
     @media(max-width:560px){.wrap{padding:25px 17px}header{display:block;margin-bottom:20px}h1{font-size:28px}header p{font-size:13px}.device{display:inline-block;margin-top:16px}.status-grid{gap:8px}.status{padding:12px 10px;min-height:117px}.status-label{font-size:10px;gap:5px}.status strong{font-size:13px}.status small{font-size:10px}.section{padding:23px 20px}.fields{grid-template-columns:1fr;gap:16px}.port-row{grid-template-columns:minmax(0,1fr) 89px;gap:12px}.side{grid-template-columns:1fr}.actions{padding:20px;display:flex;flex-direction:column-reverse;align-items:stretch;gap:11px}.actions p{text-align:center}.actions button{width:100%}footer{display:block}footer span{display:block;margin-bottom:5px}.field label{font-size:12px}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -44,7 +45,8 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           <section class="section">
             <div class="section-title"><span class="number">01</span><div><h2>Home Wi-Fi network</h2><p class="subtitle">Connect the device to a 2.4 GHz network for MQTT.</p></div></div>
             <div class="fields">
-              <div class="field"><label for="wifiSsid">Network name (SSID)</label><input id="wifiSsid" name="wifiSsid" maxlength="32" required placeholder="Your home Wi-Fi" autocomplete="off" spellcheck="false" autocapitalize="none"></div>
+              <div class="field full"><label for="wifiNetworks">Available networks</label><div class="network-picker"><select id="wifiNetworks" disabled aria-describedby="wifiScanStatus"><option value="">Search for nearby networks</option></select><button type="button" class="secondary" id="scanWifiButton">Scan again</button></div><p class="hint" id="wifiScanStatus" role="status" aria-live="polite">Nearby 2.4 GHz networks will appear here.</p></div>
+              <div class="field"><label for="wifiSsid">Network name (SSID)</label><input id="wifiSsid" name="wifiSsid" maxlength="32" required placeholder="Choose above or enter manually" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="wifiSsidHint"><p class="hint" id="wifiSsidHint">Choose a network above, or enter a hidden network's name here.</p></div>
               <div class="field"><label for="wifiPassword">Wi-Fi password</label><input id="wifiPassword" name="wifiPassword" type="password" maxlength="64" autocomplete="new-password" placeholder="Enter network password"><p class="hint" id="wifiPasswordHint">Enter the network password, or select an open network.</p><div class="check"><input type="checkbox" id="clearWifiPassword"><label for="clearWifiPassword">Open network (clear saved password)</label></div></div>
             </div>
           </section>
@@ -108,7 +110,8 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
     (() => {
       'use strict';
       const $ = id => document.getElementById(id);
-      const state = { config: null, csrf: '', status: null, timer: null, stopped: false, busy: false };
+      const state = { config: null, csrf: '', status: null, timer: null, stopped: false, busy: false,
+        scanning: false, scanTimer: null, scanPolls: 0, scanDeadline: 0, networks: [] };
       const text = (id, value) => { $(id).textContent = value; };
 
       function notice(message, error = false) {
@@ -140,7 +143,7 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           return result;
         } catch (error) {
           if (error.name === 'AbortError' || error instanceof TypeError) {
-            throw new Error(method === 'GET'
+            throw new Error(method === 'GET' || path === '/api/wifi/scan'
               ? 'Cannot reach the device. Check your Wi-Fi connection and its IP address.'
               : 'No confirmation received. The device may have restarted. Reconnect before trying again; your entries are still shown.');
           }
@@ -163,6 +166,82 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
         $('rebootButton').disabled = disabled;
         $('wifiPassword').disabled = disabled || $('clearWifiPassword').checked;
         $('mqttPassword').disabled = disabled || $('clearMqttPassword').checked;
+        $('scanWifiButton').disabled = disabled || state.scanning;
+        $('wifiNetworks').disabled = disabled || state.scanning || !state.networks.length;
+      }
+
+      function updateWifiPasswordHint() {
+        const saved = state.config && state.config.wifiPasswordSet && $('wifiSsid').value === state.config.wifiSsid;
+        text('wifiPasswordHint', $('clearWifiPassword').checked
+          ? 'This network is open. No Wi-Fi password will be saved.'
+          : saved ? 'A password is saved. Leave blank to keep it for this network.' : 'Enter the password for this network.');
+        $('wifiPassword').placeholder = saved ? 'Saved · leave blank to keep' : 'Enter network password';
+        updateButtons();
+      }
+
+      function scanMessage(message, error = false) {
+        text('wifiScanStatus', message);
+        $('wifiScanStatus').className = error ? 'hint error' : 'hint';
+      }
+
+      function finishWifiScan() {
+        state.scanning = false;
+        clearTimeout(state.scanTimer);
+        text('scanWifiButton', 'Scan again');
+        updateButtons();
+      }
+
+      function renderNetworks(networks) {
+        state.networks = networks;
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = networks.length ? 'Choose a network' : 'No networks found';
+        $('wifiNetworks').replaceChildren(placeholder);
+        networks.forEach((network, index) => {
+          const option = document.createElement('option');
+          option.value = String(index);
+          const signal = network.rssi >= -60 ? 'Strong signal' : network.rssi >= -75 ? 'Fair signal' : 'Weak signal';
+          option.textContent = network.ssid + ' · ' + signal + ' · ' + (network.open ? 'Open' : 'Password required');
+          $('wifiNetworks').appendChild(option);
+        });
+        $('wifiNetworks').value = '';
+        scanMessage(networks.length
+          ? 'Choose a network, or scan again to refresh the list.'
+          : 'No nearby networks found. Scan again, move closer to your router, or enter the network name manually.');
+      }
+
+      async function pollWifiScan(method = 'GET') {
+        if (state.stopped || !state.scanning) return;
+        try {
+          const result = await request('/api/wifi/scan', method, method === 'POST' ? {} : undefined);
+          if (state.stopped || !state.scanning) return;
+          if (result.state === 'complete' && Array.isArray(result.networks)) {
+            renderNetworks(result.networks);
+            finishWifiScan();
+          } else if (result.state === 'scanning') {
+            if (++state.scanPolls >= 20 || Date.now() >= state.scanDeadline) {
+              throw new Error('The Wi-Fi scan timed out.');
+            }
+            state.scanTimer = setTimeout(() => pollWifiScan(), 1000);
+          } else {
+            throw new Error('The device could not complete the Wi-Fi scan.');
+          }
+        } catch (error) {
+          if (state.stopped || !state.scanning) return;
+          scanMessage(error.message + ' Scan again or enter the network name manually.', true);
+          finishWifiScan();
+        }
+      }
+
+      async function scanWifi() {
+        if (!state.config || state.stopped || state.busy || state.scanning) return;
+        state.scanning = true;
+        state.scanPolls = 0;
+        state.scanDeadline = Date.now() + 30000;
+        text('scanWifiButton', 'Scanning…');
+        scanMessage('Searching for nearby 2.4 GHz networks…');
+        updateButtons();
+        await pollWifiScan('POST');
       }
 
       async function runAction(action) {
@@ -255,7 +334,7 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           $('mqttPassword').value = '';
           $('clearWifiPassword').checked = !!c.wifiSsid && !c.wifiPasswordSet;
           $('clearMqttPassword').checked = false;
-          text('wifiPasswordHint', c.wifiPasswordSet ? 'A password is saved. Leave blank to keep it for this network.' : 'Enter the network password, or select an open network.');
+          updateWifiPasswordHint();
           text('apPasswordHint', c.apPasswordSet ? 'A device Wi-Fi password is saved. Leave blank to keep it, or enter 8–63 printable ASCII characters to change it.' : 'Choose 8–63 printable ASCII characters to protect ESP32_Config. Required when saving settings.');
           text('mqttPasswordHint', c.mqttPasswordSet ? 'A password is saved. Leave blank to keep it.' : 'Leave blank if the broker does not require a password.');
           $('wifiPassword').placeholder = c.wifiPasswordSet ? 'Saved · leave blank to keep' : 'Enter network password';
@@ -264,6 +343,7 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           updateTls(false);
           updateButtons();
           notice('');
+          scanWifi();
           await pollStatus();
         } catch (error) {
           notice(error.message, true);
@@ -274,6 +354,10 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
       function stopForRestart(message, saved = false) {
         state.stopped = true;
         clearTimeout(state.timer);
+        if (state.scanning) {
+          finishWifiScan();
+          scanMessage('Scan stopped while the device restarts.');
+        }
         updateButtons();
         const protectedAp = saved || state.config.apPasswordSet;
         notice(message + '\n\nESP32_Config stays available after restart. Reconnect ' + (protectedAp ? 'using your device Wi-Fi password' : 'without a Wi-Fi password') + ' and open http://192.168.4.1. If you changed the password, forget the saved network on your phone or laptop and reconnect with the new password.');
@@ -289,8 +373,8 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
           $('apPassword').focus();
           return;
         }
-        if ($('wifiSsid').value !== state.config.wifiSsid && !$('wifiPassword').value && !$('clearWifiPassword').checked) {
-          notice('You changed the network name. Enter its password, or explicitly select “Open network”.', true);
+        if (($('wifiSsid').value !== state.config.wifiSsid || !state.config.wifiPasswordSet) && !$('wifiPassword').value && !$('clearWifiPassword').checked) {
+          notice('Enter the password for this network, or explicitly select “Open network”.', true);
           $('wifiPassword').focus();
           return;
         }
@@ -340,7 +424,22 @@ const char WEB_PORTAL_HTML[] PROGMEM = R"WRPC_PORTAL(<!doctype html>
 
       $('mqttTls').addEventListener('change', () => updateTls(true));
       $('mqttHost').addEventListener('input', () => updateTls(false));
-      $('clearWifiPassword').addEventListener('change', updateButtons);
+      $('scanWifiButton').addEventListener('click', scanWifi);
+      $('wifiNetworks').addEventListener('change', () => {
+        if (state.stopped || state.busy || state.scanning || $('wifiNetworks').value === '') return;
+        const network = state.networks[Number($('wifiNetworks').value)];
+        if (!network) return;
+        if ($('wifiSsid').value !== network.ssid) $('wifiPassword').value = '';
+        $('wifiSsid').value = network.ssid;
+        $('clearWifiPassword').checked = network.open;
+        updateWifiPasswordHint();
+      });
+      $('wifiSsid').addEventListener('input', () => {
+        $('wifiNetworks').value = '';
+        $('clearWifiPassword').checked = false;
+        updateWifiPasswordHint();
+      });
+      $('clearWifiPassword').addEventListener('change', updateWifiPasswordHint);
       $('clearMqttPassword').addEventListener('change', updateButtons);
       $('retryLoad').addEventListener('click', loadConfig);
       loadConfig();

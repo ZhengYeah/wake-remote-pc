@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile core, config-store, and USB state-machine tests without an ESP32.
+"""Compile core, config-store, Wi-Fi scan, and USB tests without an ESP32.
 
 Uses CXX (default: c++) and optional CXXFLAGS, for example:
   CXXFLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' python3 scripts/test_native.py
@@ -53,6 +53,17 @@ def main() -> None:
         ]
         subprocess.run(config_command, check=True)
         subprocess.run([str(config_executable)], check=True)
+
+        wifi_executable = Path(temporary) / ("wake_wifi_scan_tests" + suffix)
+        wifi_command = common + [
+            "-I", str(root / "tests" / "wifi_stubs"),
+            str(root / "src" / "wake_core.cpp"),
+            str(root / "src" / "wifi_scan.cpp"),
+            str(root / "tests" / "test_wifi_scan.cpp"),
+            "-o", str(wifi_executable),
+        ]
+        subprocess.run(wifi_command, check=True)
+        subprocess.run([str(wifi_executable)], check=True)
 
         usb_executable = Path(temporary) / ("wake_usb_tests" + suffix)
         usb_command = common + [

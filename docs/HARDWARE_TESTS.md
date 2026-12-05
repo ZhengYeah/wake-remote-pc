@@ -54,6 +54,33 @@ device Wi-Fi password without discarding the other saved settings.
 **Pass:** configuration survives complete loss of power, saved passwords are not
 returned in page/API data, and the protected AP stays available after home Wi-Fi connects.
 
+### Wi-Fi network picker
+
+1. Open setup both through `ESP32_Config` and through the board's LAN IP.
+   Confirm an automatic scan finishes and lists nearby 2.4 GHz networks,
+   strongest first, with signal and open/password indicators. Multiple access
+   points sharing an SSID should appear only once.
+2. Select a protected network. Confirm its exact SSID fills the name field and
+   its password can be entered. Refresh the scan and confirm unsaved entries
+   remain unchanged. Save, reboot, and confirm connection to that network.
+3. Select an open test network. Confirm the clear-password checkbox is selected
+   and the password field is disabled. Save and verify the board connects.
+   Then choose a protected network and confirm password entry is enabled again.
+4. Type a hidden network's SSID manually and verify it can still be saved and
+   joined. Check a network name containing spaces, non-ASCII text, and HTML-like
+   characters; names must display literally and retain their exact value.
+5. Scan with the saved router unavailable and during station reconnect attempts.
+   Verify scans finish or show a retryable error, the portal remains usable,
+   and station retries resume after scanning. Return the router to service and
+   confirm automatic reconnection.
+6. Refresh repeatedly, exercise an empty/error result where possible, and save
+   or reboot while a scan is pending. Confirm no stuck scanning indicator or
+   unbounded scan-result memory growth over repeated scans. Check USB wake
+   press/release timing during a scan and confirm no stuck key.
+
+**Pass:** scanned and manually entered networks both work, scanning preserves
+form entries, and the setup AP, reconnection, and USB wake remain usable.
+
 ## 3. Missing and interrupted Wi-Fi
 
 | Case | Action | Expected result |
