@@ -4,6 +4,7 @@ An ESP32-S3 receives a wake command over MQTT and sends a short USB keyboard
 press to a Windows PC. The board stays online while the PC sleeps or hibernates,
 so you can wake the PC before connecting with your remote desktop application.
 
+A simple MQTT client is included in [docs/wake-mqtt-client.html](./docs/wake-mqtt-client.html).
 
 ![Configure the ESP32-S3 locally, publish a wake command through the MQTT broker, and connect with a remote desktop app after the board wakes the Windows PC over native USB.](docs/usage-framework.png)
 
