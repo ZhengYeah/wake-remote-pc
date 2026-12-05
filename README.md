@@ -23,18 +23,6 @@ You need:
 **Hibernation wake is a hardware capability, not something firmware can guarantee.** 
 Test sleep and explicit hibernation separately.
 
-## What is implemented
-
-| Requirement | Behavior |
-| --- | --- |
-| First setup | The board starts the open `ESP32_Config` network. Choose a device Wi-Fi password when saving settings. |
-| Device Wi-Fi | `ESP32_Config` remains visible on every boot, including while connected to home Wi-Fi. Join it and open `http://192.168.4.1/` to edit settings. |
-| Successful Wi-Fi connection | Both the setup AP and the board's LAN IP can reach the settings page without a page login. |
-| MQTT setup | Broker hostname/address, port, username, password, TLS CA certificate, and topic prefix are configurable in the web page. |
-| Persistent settings | Home Wi-Fi, device Wi-Fi password, MQTT, and keyboard settings survive power cycles in Preferences/NVS. |
-| USB wake | A short configurable keyboard press, with explicit USB remote-wakeup signaling when the host has suspended and armed the device. |
-| Recovery | Hold BOOT for 10 seconds while firmware is running, then release it to restart with cleared configuration. |
-
 ## Build and flash
 
 Install [PlatformIO](https://docs.platformio.org/en/latest/core/installation/index.html)
@@ -71,9 +59,6 @@ pio device monitor --port COM5 --baud 115200
 
 If your board requires manual download mode, hold BOOT, tap RESET, then release BOOT before uploading. 
 That bootloader procedure is distinct from the firmware's 10-second factory-reset action.
-
-After flashing, connect the **native USB connector** to the PC you want to wake.
-Use the UART connector for logs or independent power as appropriate.
 
 ## Configure the device
 
