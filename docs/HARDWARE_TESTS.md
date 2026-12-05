@@ -60,14 +60,18 @@ returned in page/API data, and the protected AP stays available after home Wi-Fi
    Confirm an automatic scan finishes and lists nearby 2.4 GHz networks,
    strongest first, with signal and open/password indicators. Multiple access
    points sharing an SSID should appear only once.
-2. Select a protected network. Confirm its exact SSID fills the name field and
-   its password can be entered. Refresh the scan and confirm unsaved entries
-   remain unchanged. Save, reboot, and confirm connection to that network.
-3. Select an open test network. Confirm the clear-password checkbox is selected
-   and the password field is disabled. Save and verify the board connects.
-   Then choose a protected network and confirm password entry is enabled again.
-4. Type a hidden network's SSID manually and verify it can still be saved and
-   joined. Check a network name containing spaces, non-ASCII text, and HTML-like
+2. Select a protected network. Confirm its name appears in the picker, the
+   redundant name field is hidden, and its password can be entered. Refresh
+   the scan and confirm the selection and unsaved entries remain unchanged.
+   Verify a saved network remains selectable even when absent from scan results.
+   Save, reboot, and confirm connection to that network.
+3. Select an open test network. Confirm **No password needed** replaces the
+   password field. Save and verify the board connects. Then choose a protected
+   network and confirm password entry returns.
+4. Choose **Enter network manually…**, type a hidden network's SSID, and verify
+   it can be saved and joined. Confirm manual entry is accessible while scanning,
+   after an empty result, and after an error. Check a network name containing
+   spaces, non-ASCII text, and HTML-like
    characters; names must display literally and retain their exact value.
 5. Scan with the saved router unavailable and during station reconnect attempts.
    Verify scans finish or show a retryable error, the portal remains usable,

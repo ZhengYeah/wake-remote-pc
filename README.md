@@ -80,14 +80,15 @@ Use the UART connector for logs or independent power as appropriate.
    Your phone or laptop may warn that the network has no Internet access; stay connected.
 2. Open **http://192.168.4.1/**. The configuration page opens without a login or device key. If a captive-portal window does not appear, 
    enter this address directly using HTTP.
-3. Choose your home Wi-Fi from **Available networks** and enter its password. 
-   The device scans nearby 2.4 GHz networks when the page loads; use **Scan again** to refresh the list. 
-   Selecting an open network checks **Open network (clear saved password)** automatically. 
-   Under **Device Wi-Fi**, choose a separate password for `ESP32_Config` using 8–63 printable ASCII characters.
+3. Choose your home Wi-Fi from the **Wi-Fi network** list and enter its password.
+   The device scans nearby 2.4 GHz networks when the page loads; use **Scan again** to refresh the list.
+   For a hidden or missing network, choose **Enter network manually…** to reveal the name field.
+   Open networks show **No password needed** and clear the previous network password when saved.
+   Under **Setup Wi-Fi**, choose a separate password for `ESP32_Config` using 8–63 printable ASCII characters.
 4. Enter your MQTT broker settings and choose the wake key.
    For an Internet broker, keep TLS enabled and provide the broker's trusted root CA certificate in PEM format. 
    Use the broker's TLS hostname, not a URL with `mqtt://` or `https://`.
-5. Save the configuration. The board reboots after approximately two seconds and connects using the saved settings.
+5. Select **Save & restart**. The board reboots after approximately two seconds and connects using the saved settings.
    `ESP32_Config` stays visible and now requires your device Wi-Fi password.
 
 To change settings later, join **`ESP32_Config`** with your device Wi-Fi password and open **http://192.168.4.1/**.
