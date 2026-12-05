@@ -5,6 +5,10 @@ press to a Windows PC. The board stays online while the PC sleeps or hibernates,
 so you can wake the PC before connecting with your remote desktop application.
 
 A simple MQTT client is included in [docs/wake-mqtt-client.html](./docs/wake-mqtt-client.html).
+Open it in a browser and enter your broker's secure WebSocket endpoint and the
+ESP32's topic prefix. Wake commands use QoS 0 with retain off and no automatic
+retry. The client shows ESP32 feedback separately from connection status; check
+your remote desktop app to confirm the PC is awake.
 
 ![Configure the ESP32-S3 locally, publish a wake command through the MQTT broker, and connect with a remote desktop app after the board wakes the Windows PC over native USB.](docs/usage-framework.png)
 
@@ -199,6 +203,7 @@ networking and USB integration:
 | `tests/test_usb_wake.cpp` | USB state-machine tests using host-side USB stubs. |
 | `tests/test_wifi_scan.cpp` | Wi-Fi scan lifecycle, result filtering, limits, and timeout tests using host-side stubs. |
 | `tests/test_portal.cjs` | Portal form, password, status, and restart-flow checks using Node.js. |
+| `tests/test_mqtt_client.cjs` | Browser client QoS 0 publishing, feedback, cooldown, and connection-state checks using Node.js. |
 
 Run the native tests with a C++ compiler and Python 3. Install the pinned
 PlatformIO dependencies first so the configuration tests can use ArduinoJson:
@@ -211,10 +216,10 @@ python3 scripts/test_native.py
 A firmware build also installs those dependencies. Alternatively, set
 `ARDUINOJSON_INCLUDE_DIR` to the `src` directory of ArduinoJson 6.21.5.
 
-Run the portal checks with Node.js:
+Run the portal and MQTT client checks with Node.js:
 
 ```sh
-node --test tests/test_portal.cjs
+node --test tests/test_portal.cjs tests/test_mqtt_client.cjs
 ```
 
 To change the web interface, edit `web/index.html`, regenerate the embedded header, 

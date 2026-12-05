@@ -7,36 +7,73 @@
 <style>
 :root{color-scheme:light dark;--bg:#f4f6f9;--panel:#fff;--ink:#17212f;--muted:#5d6a7b;--line:#dce2ea;--accent:#17644f;--accent-hover:#12523f;--soft:#edf3f0;--bad:#a32828;--good:#17644f;--shadow:0 12px 40px #263b5010}
 @media(prefers-color-scheme:dark){:root{--bg:#10151c;--panel:#19212b;--ink:#e9eef5;--muted:#a5b2c2;--line:#344151;--accent:#247c60;--accent-hover:#2c8b6d;--soft:#203a33;--bad:#ff9b9b;--good:#85d6b4;--shadow:0 12px 40px #0003}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:560px;margin:0 auto;padding:38px 18px 48px}h1{font-size:29px;letter-spacing:-.8px;line-height:1.2;margin:0 0 7px}h2{font-size:16px;margin:0 0 14px}p{margin:0}.muted,small{color:var(--muted)}.intro{margin-bottom:24px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}.status{display:flex;justify-content:space-between;gap:15px;align-items:center;padding:8px 0}.status+.status{border-top:1px solid var(--line)}.state{display:flex;align-items:center;gap:8px;font-size:13px;text-align:right}.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex-shrink:0}.state[data-state="good"] .dot{background:#31a475}.state[data-state="bad"] .dot{background:#de6464}.state[data-state="busy"] .dot{background:#e8ac49}.wake{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:65px;font-size:19px;letter-spacing:-.2px;width:100%}.wake svg{width:24px;height:24px}.hint{font-size:12px;margin-top:9px;color:var(--muted);text-align:center}.result{margin-top:16px;padding-top:15px;border-top:1px solid var(--line)}.result strong{font-size:13px}.result p{font-size:13px;overflow-wrap:anywhere;margin-top:5px}.result[data-state="good"] p{color:var(--good)}.result[data-state="bad"] p{color:var(--bad)}label{display:block;margin-top:13px;font-size:13px;font-weight:600}input:not([type=checkbox]){display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;min-width:0}input:focus-visible,button:focus-visible{outline:2px solid #589d91;outline-offset:2px}input:disabled{opacity:.7}.help{display:block;margin-top:5px;font-size:11px;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:10px;margin-top:17px}button{border:1px solid transparent;background:var(--accent);color:#fff;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;transition:background .15s}button:hover:not(:disabled){background:var(--accent-hover)}button:disabled{cursor:not-allowed;opacity:.48}.actions button{flex:1}.secondary{background:transparent;color:var(--ink);border-color:var(--line)}.secondary:hover:not(:disabled){background:var(--bg)}.check{display:flex;align-items:flex-start;gap:8px;font-weight:400;color:var(--muted);font-size:12px;margin-top:15px}.check input{accent-color:var(--accent);margin:3px 0 0}.footer{font-size:12px;color:var(--muted);text-align:center;padding:0 6px;overflow-wrap:anywhere}.log{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:8px;padding:11px;max-height:165px;overflow:auto;margin:10px 0 0}.details-title{font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}@media(max-width:420px){main{padding:24px 12px 32px}.panel{padding:17px}.pair{grid-template-columns:1fr;gap:0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:600px;margin:0 auto;padding:38px 18px 48px}
+h1{font-size:29px;letter-spacing:-.8px;line-height:1.2;margin:0 0 7px}h2{font-size:17px;margin:0 0 6px}p{margin:0}
+.muted,small{color:var(--muted)}.intro{margin-bottom:24px}.section-help{font-size:13px;color:var(--muted);margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.status{display:flex;justify-content:space-between;gap:15px;align-items:center;padding:10px 0}.status+.status{border-top:1px solid var(--line)}
+.state{display:flex;align-items:center;gap:8px;font-size:13px;text-align:right}.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.state[data-state="good"] .dot{background:#31a475}.state[data-state="bad"] .dot{background:#de6464}.state[data-state="busy"] .dot{background:#e8ac49}
+button{border:1px solid transparent;background:var(--accent);color:#fff;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;transition:background .15s}
+button:hover:not(:disabled){background:var(--accent-hover)}button:disabled{cursor:not-allowed;opacity:.48}
+.wake{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:65px;font-size:19px;letter-spacing:-.2px;width:100%}.wake svg{width:24px;height:24px;flex-shrink:0}
+.hint{font-size:13px;margin-top:10px;color:var(--muted);text-align:center;min-height:20px}
+.result{margin-top:18px;padding:14px 16px;background:var(--soft);border-radius:10px}.result strong{font-size:13px}.result p{font-size:13px;overflow-wrap:anywhere;margin-top:5px}
+.result[data-state="good"] p{color:var(--good)}.result[data-state="bad"] p,.notice[data-state="bad"]{color:var(--bad)}
+.outcome-help{font-size:12px;color:var(--muted);margin-top:12px}
+label{display:block;margin-top:14px;font-size:13px;font-weight:600}.optional{font-weight:400;color:var(--muted)}
+input:not([type=checkbox]){display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;min-width:0}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #589d91;outline-offset:3px}input:disabled{opacity:.7}
+.help{display:block;margin-top:6px;font-size:12px;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.actions{display:flex;gap:10px;margin-top:18px}.actions button{flex:1}.secondary{background:transparent;color:var(--ink);border-color:var(--line)}.secondary:hover:not(:disabled){background:var(--bg)}
+.check{display:flex;align-items:flex-start;gap:9px;font-weight:400;color:var(--muted);font-size:12px;margin-top:14px}.check input{accent-color:var(--accent);margin:3px 0 0;flex-shrink:0}
+.notice{font-size:13px;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}
+.details-title{font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}.details-title:hover{color:var(--ink)}
+.command-details{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.command-details dl{font-size:12px;margin:12px 0 0;display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px 12px}
+.command-details dt{color:var(--muted)}.command-details dd{margin:0;overflow-wrap:anywhere}code{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+.log{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:8px;padding:11px;max-height:200px;overflow:auto;margin:12px 0 0}
+@media(max-width:420px){main{padding:24px 12px 32px}.panel{padding:17px}.pair{grid-template-columns:1fr;gap:0}}
 </style>
 <!-- Pinned MQTT.js browser bundle. For offline/self-hosted use, download this
-     library and change src to a local path. The broker itself requires Internet. -->
+     library and change src to a local path. The broker must be reachable. -->
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
 </head>
 <body>
 <main>
-<header class="intro"><h1>Wake Remote PC</h1><p class="muted">Send a wake command to your ESP32 from anywhere.</p></header>
+<header class="intro"><h1>Wake Remote PC</h1><p class="muted">Connect to your broker, then ask your ESP32 to wake the PC.</p></header>
 <section class="panel" aria-label="Wake controls">
-  <div class="status"><span>MQTT broker</span><span class="state" id="brokerState" data-state="neutral" role="status"><span class="dot"></span><span>Disconnected</span></span></div>
-  <div class="status"><span>ESP32</span><span class="state" id="deviceState" data-state="neutral" role="status"><span class="dot"></span><span>Unknown</span></span></div>
-  <button type="button" id="wake" class="wake" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.3 4.7a9 9 0 1 0 11.4 0"/></svg><span>Wake PC</span></button>
-  <p class="hint" id="hint">Connect to your MQTT broker first.</p>
-  <div class="result" id="result" aria-live="polite" data-state="neutral"><strong>Last wake result</strong><p id="resultText">No wake command sent yet.</p></div>
+  <h2>Wake your PC</h2>
+  <div class="status"><span>Broker connection</span><span class="state" id="brokerState" data-state="neutral" role="status"><span class="dot" aria-hidden="true"></span><span>Disconnected</span></span></div>
+  <div class="status"><span>ESP32 device</span><span class="state" id="deviceState" data-state="neutral" role="status"><span class="dot" aria-hidden="true"></span><span>Not checked</span></span></div>
+  <button type="button" id="wake" class="wake" aria-describedby="hint" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.3 4.7a9 9 0 1 0 11.4 0"/></svg><span id="wakeLabel">Wake PC</span></button>
+  <p class="hint" id="hint">Enter your broker settings below, then connect.</p>
+  <div class="result" id="result" role="status" aria-atomic="true" data-state="neutral"><strong>Last wake result</strong><p id="resultText">No wake command sent yet.</p></div>
+  <p class="outcome-help">ESP32 feedback reports the USB wake action. Check your remote desktop app to confirm the PC is awake.</p>
 </section>
 <section class="panel" aria-label="Broker settings">
   <h2>Broker settings</h2>
+  <p class="section-help">Use the broker and device topic configured on your ESP32.</p>
   <form id="form" autocomplete="off">
-    <label for="url">Broker address</label>
+    <label for="url">Secure WebSocket address</label>
     <input id="url" type="text" required spellcheck="false" autocapitalize="none" placeholder="your-deployment.emqxsl.com" aria-describedby="urlHelp">
-    <small class="help" id="urlHelp">EMQX hostname, or full WSS URL (port 8084, path /mqtt).</small>
-    <div class="pair"><div><label for="username">MQTT username</label><input id="username" type="text" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="Username"></div><div><label for="password">MQTT password</label><input id="password" type="password" autocomplete="new-password" placeholder="Password"></div></div>
+    <small class="help" id="urlHelp">An EMQX hostname uses wss:// on port 8084 with path /mqtt. For another endpoint, include its port and path, e.g. wss://broker.example:443/mqtt. Browsers need the broker’s WebSocket endpoint.</small>
+    <div class="pair"><div><label for="username">MQTT username <span class="optional">optional</span></label><input id="username" type="text" spellcheck="false" autocapitalize="none" autocomplete="off" placeholder="Broker username"></div><div><label for="password">MQTT password <span class="optional">optional</span></label><input id="password" type="password" autocomplete="new-password" placeholder="Broker password"></div></div>
     <label for="prefix">Device topic prefix</label>
     <input id="prefix" type="text" required spellcheck="false" autocapitalize="none" placeholder="wake-remote-pc/your-device-id" aria-describedby="topicHelp">
-    <small class="help" id="topicHelp">Enter the exact prefix from your ESP32 configuration page.</small>
+    <small class="help" id="topicHelp">Copy the topic prefix from your ESP32 settings. Leave off /command, /status and /result.</small>
     <label class="check"><input type="checkbox" id="remember" checked><span>Remember broker address, username and topic on this browser.</span></label>
     <label class="check"><input type="checkbox" id="rememberPassword" aria-describedby="passwordWarning"><span>Remember MQTT password on this browser.</span></label>
     <small class="help" id="passwordWarning">The password is stored unencrypted in browser storage. Enable only on a trusted personal device. Uncheck to remove the saved password.</small>
-    <div class="actions"><button type="submit" id="connect">Connect</button><button type="button" id="disconnect" class="secondary" disabled>Disconnect</button></div>
+    <div class="actions"><button type="submit" id="connect">Connect broker</button><button type="button" id="disconnect" class="secondary" disabled>Disconnect</button></div>
+    <p class="notice" id="connectionText" role="status" aria-atomic="true">Connect to check the ESP32 status.</p>
+    <details class="command-details"><summary class="details-title">Connection &amp; command details</summary><dl>
+      <dt>Endpoint</dt><dd><code id="commandEndpoint">Enter a broker address above.</code></dd>
+      <dt>Topic</dt><dd><code id="commandTopic">Enter a device topic prefix above.</code></dd>
+      <dt>Payload</dt><dd><code>wake</code></dd>
+      <dt>Delivery</dt><dd>QoS 0 · retain off. Sent once, without a broker acknowledgment or automatic retry.</dd>
+    </dl></details>
   </form>
 </section>
 <section class="panel"><details><summary class="details-title">Activity log</summary><pre class="log" id="log" aria-live="polite">Ready.</pre></details></section>
@@ -45,9 +82,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'wake-remote-pc-mqtt-v1';
-let client = null, prefix = '', ready = false, device = 'unknown';
-let pending = false, resultTimer = null, cooldownTimer = null, cooldownUntil = 0;
-let generation = 0, wakeAttempt = 0, feedback = false;
+const COOLDOWN_MS = 5000, RESULT_TIMEOUT_MS = 20000;
+let client = null, endpoint = '', prefix = '', ready = false, device = 'unknown';
+let pending = false, sending = false, resultTimer = null, cooldownTimer = null, cooldownUntil = 0;
+let generation = 0, wakeAttempt = 0, feedback = false, statusFeedback = false;
 const lines = [];
 
 function log(message) {
@@ -64,20 +102,34 @@ function result(text, tone = 'neutral') {
   $('resultText').textContent = text;
   $('result').dataset.state = tone;
 }
+function connection(text, tone = 'neutral') {
+  $('connectionText').textContent = text;
+  $('connectionText').dataset.state = tone;
+}
 function refresh() {
   const connected = Boolean(client && client.connected && ready);
-  const cooling = Date.now() < cooldownUntil;
+  const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+  const cooling = remaining > 0;
   $('wake').disabled = !connected || pending || cooling || device === 'offline';
+  $('wakeLabel').textContent = pending ? sending ? 'Sending…' : 'Waiting for ESP32…'
+    : connected && cooling ? 'Wait ' + remaining + 's' : 'Wake PC';
   $('connect').disabled = !!client;
+  $('connect').textContent = !client ? 'Connect broker' : client.connected ? 'Connected' : 'Connecting…';
   $('disconnect').disabled = !client;
+  $('disconnect').textContent = client && !client.connected ? 'Cancel' : 'Disconnect';
   for (const id of ['url','username','password','prefix','remember']) $(id).disabled = !!client;
   $('rememberPassword').disabled = !!client || !$('remember').checked;
-  $('hint').textContent = !connected ? 'Connect to your MQTT broker first.'
-    : device === 'offline' ? 'ESP32 is offline. Wait for it to reconnect.'
-    : pending ? 'Waiting for ESP32 feedback…'
-    : cooling ? 'Please allow the five-second firmware cooldown.'
-    : !feedback ? 'Feedback subscription unavailable; wake delivery cannot be verified.'
-    : 'Sends one non-retained wake command.';
+  $('hint').textContent = !client ? 'Enter your broker settings below, then connect.'
+    : !client.connected ? 'Connecting to your broker…'
+    : !ready ? 'Setting up device status and feedback…'
+    : pending ? sending ? 'Sending one wake command…' : 'Waiting up to 20 seconds for the ESP32 result.'
+    : device === 'offline' ? 'ESP32 reports offline. Wait for it to reconnect.'
+    : cooling ? 'Wait ' + remaining + 's before sending another command.'
+    : !feedback ? 'You can send, but ESP32 feedback is unavailable. Delivery cannot be confirmed.'
+    : device === 'unknown' ? 'ESP32 status is unknown. You can try sending a wake command.'
+    : 'Ready. Send one wake command to the ESP32.';
+  clearTimeout(cooldownTimer);
+  if (cooling) cooldownTimer = setTimeout(refresh, Math.min(1000, cooldownUntil - Date.now() + 50));
 }
 function normalizeURL(raw) {
   let input = raw.trim();
@@ -98,6 +150,12 @@ function normalizePrefix(raw) {
   if (/\/(command|status|result)$/.test(p)) throw new Error('Enter the topic prefix only, without /command, /status or /result.');
   return p;
 }
+function updateCommandDetails() {
+  try { $('commandEndpoint').textContent = normalizeURL($('url').value); }
+  catch (_) { $('commandEndpoint').textContent = 'Enter a valid broker address above.'; }
+  try { $('commandTopic').textContent = normalizePrefix($('prefix').value) + '/command'; }
+  catch (_) { $('commandTopic').textContent = 'Enter a valid device topic prefix above.'; }
+}
 function rememberSettings() {
   try {
     if ($('remember').checked) {
@@ -111,6 +169,7 @@ function clearPending() {
   clearTimeout(resultTimer);
   resultTimer = null;
   pending = false;
+  sending = false;
 }
 function stop(note, tone = 'neutral') {
   const old = client;
@@ -118,11 +177,13 @@ function stop(note, tone = 'neutral') {
   client = null;
   ready = false;
   feedback = false;
+  statusFeedback = false;
   device = 'unknown';
-  if (pending) result('Disconnected before ESP32 feedback arrived.', 'bad');
+  if (pending) result('Connection closed before a result arrived. Wake outcome is unknown; check your remote desktop app.', 'bad');
   clearPending();
   state('brokerState', note, tone);
-  state('deviceState', 'Unknown');
+  state('deviceState', 'Not checked');
+  connection('Disconnected. Connect again to check device status or send a command.');
   if (old) old.end(true);
   refresh();
 }
@@ -130,16 +191,20 @@ function connect(event) {
   event.preventDefault();
   if (client) return;
   if (!window.mqtt || typeof window.mqtt.connect !== 'function') {
-    result('MQTT library did not load. Check Internet access or reload the page.', 'bad');
+    connection('MQTT library did not load. Check Internet access and reload the page.', 'bad');
     return;
   }
-  let url;
-  try { url = normalizeURL($('url').value); prefix = normalizePrefix($('prefix').value); }
-  catch (e) { result(e.message, 'bad'); return; }
+  let url, nextPrefix;
+  try { url = normalizeURL($('url').value); nextPrefix = normalizePrefix($('prefix').value); }
+  catch (e) { connection(e.message, 'bad'); return; }
+  if (endpoint && (url !== endpoint || nextPrefix !== prefix)) result('No wake command sent to this device yet.');
+  endpoint = url;
+  prefix = nextPrefix;
+  updateCommandDetails();
   rememberSettings();
   state('brokerState','Connecting…','busy');
-  state('deviceState','Unknown');
-  result('Connecting to broker…');
+  state('deviceState','Waiting for connection');
+  connection('Connecting to broker…');
   const g = ++generation;
   const options = {protocolVersion:4, clean:true, clientId:'wakeweb_' + Math.random().toString(16).slice(2,14), keepalive:30, connectTimeout:10000, reconnectPeriod:0, queueQoSZero:false};
   if ($('username').value) options.username = $('username').value;
@@ -147,24 +212,36 @@ function connect(event) {
   log('Connecting to ' + url);
   let c;
   try { c = window.mqtt.connect(url,options); }
-  catch(e) { stop('Connection failed','bad'); result('Could not create MQTT connection: '+e.message,'bad'); return; }
+  catch(e) { stop('Connection failed','bad'); connection('Could not create MQTT connection: '+e.message,'bad'); return; }
   client = c;
   refresh();
   c.on('connect', () => {
     if (g !== generation) return;
     state('brokerState','Connected','good');
+    state('deviceState','Waiting for status','busy');
+    connection('Connected. Subscribing to device status and wake results…');
     log('MQTT connected. Subscribing to status and result.');
-    c.subscribe([prefix+'/status',prefix+'/result'],{qos:0},(err,granted) => {
+    refresh();
+    c.subscribe([prefix+'/status',prefix+'/result'],{qos:0},(err,granted,packet) => {
       if (g !== generation) return;
-      feedback = !err && Array.isArray(granted) && granted.length === 2 && granted.every(x=>x.qos !== 128);
+      // MQTT.js can return an error for a partial rejection. On that path its
+      // second argument contains requested QoS values; SUBACK has the actual grants.
+      const codes = packet && Array.isArray(packet.granted) ? packet.granted : null;
+      const subscribed = (topic,index) => codes ? [0,1,2].includes(codes[index])
+        : !err && Array.isArray(granted) && granted.some(x => x.topic === topic && [0,1,2].includes(x.qos));
+      statusFeedback = subscribed(prefix+'/status',0);
+      feedback = subscribed(prefix+'/result',1);
       ready = true;
-      if (feedback) {
-        result('Ready to send a wake command.');
+      if (statusFeedback && feedback) {
+        connection('Connected. Device status and wake feedback are enabled. Disconnect to edit settings.');
         log('Subscribed to '+prefix+'/status and /result.');
       } else {
-        result('Connected, but feedback subscription was rejected. Check broker topic permissions.','bad');
-        log('Feedback subscription failed.');
+        const unavailable = !statusFeedback && !feedback ? 'Device status and wake feedback are'
+          : !feedback ? 'Wake feedback is' : 'Device status is';
+        connection('Connected. '+unavailable+' unavailable. Check broker subscribe permissions for the device topics.','bad');
+        log('Subscriptions: status '+(statusFeedback ? 'enabled' : 'unavailable')+', result '+(feedback ? 'enabled' : 'unavailable')+'.');
       }
+      if (device === 'unknown') state('deviceState',statusFeedback ? 'Status unknown' : 'Status unavailable');
       refresh();
     });
   });
@@ -173,20 +250,24 @@ function connect(event) {
     const text = payload.toString();
     if (topic === prefix+'/status') {
       device = text === 'online' ? 'online' : text === 'offline' ? 'offline' : 'unknown';
-      state('deviceState', device === 'online' ? 'Online' : device === 'offline' ? 'Offline' : 'Unknown', device === 'online' ? 'good' : device === 'offline' ? 'bad' : 'neutral');
+      state('deviceState', device === 'online' ? 'Online' : device === 'offline' ? 'Offline' : 'Status unknown', device === 'online' ? 'good' : device === 'offline' ? 'bad' : 'neutral');
       log('ESP32 status: '+text.slice(0,120));
       refresh();
     } else if (topic === prefix+'/result' && !packet.retain) {
       let r;
       try { r = JSON.parse(text); } catch (_) { r = null; }
-      const description = r && typeof r === 'object' ? [r.code,r.message].filter(x=>typeof x === 'string').join(': ') || 'ESP32 returned a result.' : text;
-      log('ESP32 result: '+description.slice(0,500));
+      if (!r || typeof r.ok !== 'boolean' || typeof r.message !== 'string') {
+        log('Ignored an invalid ESP32 result.');
+        return;
+      }
+      const description = r.message.slice(0,500) || 'ESP32 returned a result.';
+      log('ESP32 result: '+(typeof r.code === 'string' ? r.code.slice(0,80)+': ' : '')+description);
       if (pending) {
         clearPending();
-        result(description.slice(0,500), r && r.ok === true ? 'good' : 'bad');
+        result('ESP32 reports: '+description, r.ok ? 'good' : 'bad');
         refresh();
       } else {
-        result('Device feedback (no request pending): '+description.slice(0,500),r && r.ok === true ? 'good' : 'neutral');
+        log('No wake request is pending; last wake result kept unchanged.');
       }
     }
   });
@@ -194,7 +275,7 @@ function connect(event) {
     if (g !== generation) return;
     log('MQTT error: '+err.message);
     stop('Connection error','bad');
-    result('MQTT error: '+err.message,'bad');
+    connection('MQTT error: '+err.message+'. Check the WebSocket address, credentials and broker permissions.','bad');
   });
   c.on('close',()=>{
     if (g !== generation) return;
@@ -206,32 +287,32 @@ function wake() {
   if (!client || !client.connected || !ready || pending || Date.now()<cooldownUntil || device==='offline') return;
   const g = generation, attempt = ++wakeAttempt;
   const topic = prefix+'/command';
-  cooldownUntil = Date.now()+5000;
-  clearTimeout(cooldownTimer);
-  cooldownTimer=setTimeout(refresh,5050);
+  cooldownUntil = Date.now()+COOLDOWN_MS;
   pending = true;
+  sending = true;
   result('Sending wake command…');
   refresh();
-  log('Publishing '+topic+' (wake, QoS 1, retain false).');
+  log('Publishing '+topic+' (wake, QoS 0, retain false).');
   resultTimer = setTimeout(()=>{
     if (g !== generation || attempt !== wakeAttempt || !pending) return;
     clearPending();
-    result('No ESP32 result received. Check the device, topic and broker permissions. Do not assume the PC woke.','bad');
+    result('No ESP32 result received within 20 seconds. Wake outcome is unknown. Check your remote desktop app, then the device, topic and broker permissions.','bad');
     refresh();
-  },20000);
-  // QoS 1, non-retained, payload is the string "wake"
-  client.publish(topic,'wake',{qos:1,retain:false},err=>{
+  },RESULT_TIMEOUT_MS);
+  // QoS 0 has no broker acknowledgment. The callback only reports the local send.
+  client.publish(topic,'wake',{qos:0,retain:false},err=>{
     if (g !== generation || attempt !== wakeAttempt || !pending) return;
+    sending = false;
     if (err) {
       clearPending();
       result('Publish failed: '+err.message,'bad');
       log('Publish failed: '+err.message);
     } else {
-      log('Broker acknowledged the publish.');
+      log('Command sent using QoS 0; broker delivery is unconfirmed.');
       if (!feedback) {
         clearPending();
-        result('Broker acknowledged the command. ESP32 feedback is unavailable.');
-      } else result('Broker acknowledged the command. Waiting for ESP32 result…');
+        result('Command sent. ESP32 feedback is unavailable, so delivery is unconfirmed. Check your remote desktop app.');
+      } else result('Command sent. Waiting for ESP32 feedback…');
     }
     refresh();
   });
@@ -239,6 +320,7 @@ function wake() {
 $('form').addEventListener('submit',connect);
 $('disconnect').addEventListener('click',()=>{log('Disconnected by user.');stop('Disconnected');});
 $('wake').addEventListener('click',wake);
+for (const id of ['url','prefix']) $(id).addEventListener('input',updateCommandDetails);
 $('remember').addEventListener('change',()=>{
   if (!$('remember').checked) {
     $('rememberPassword').checked = false;
@@ -267,7 +349,11 @@ try {
     }
   }
 } catch (_) { /* Storage may be disabled, including in some file:// contexts. */ }
-if (!window.mqtt) log('MQTT.js library not loaded; check Internet access.');
+if (!window.mqtt) {
+  log('MQTT.js library not loaded; check Internet access.');
+  connection('MQTT library did not load. Check Internet access and reload the page.', 'bad');
+}
+updateCommandDetails();
 refresh();
 </script>
 </body>
