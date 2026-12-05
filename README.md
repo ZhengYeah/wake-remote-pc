@@ -50,14 +50,8 @@ That bootloader procedure is distinct from the firmware's 10-second factory-rese
 ## Configure the device
 
 1. For first setup, power on the board and join **`ESP32_Config`** without a Wi-Fi password.
-   Your phone or laptop may warn that the network has no Internet access; stay connected.
-2. Open **http://192.168.4.1/**. The configuration page opens without a login or device key. If a captive-portal window does not appear, 
-   enter this address directly using HTTP.
-3. Choose your home Wi-Fi from the **Wi-Fi network** list and enter its password.
-   The device scans nearby 2.4 GHz networks when the page loads; use **Scan again** to refresh the list.
-   For a hidden or missing network, choose **Enter network manually…** to reveal the name field.
-   Open networks show **No password needed** and clear the previous network password when saved.
-   Under **Setup Wi-Fi**, choose a separate password for `ESP32_Config` using 8–63 printable ASCII characters.
+2. Open **http://192.168.4.1/**. The configuration page opens without a login or device key. If a captive-portal window does not appear, enter this address directly.
+3. Choose your home Wi-Fi from the **Wi-Fi network** list and enter its password. Under **Setup Wi-Fi**, choose a separate password for `ESP32_Config` using 8–63 printable ASCII characters.
 4. Enter your MQTT broker settings and choose the wake key.
    For an Internet broker, keep TLS enabled and provide the broker's trusted root CA certificate in PEM format. 
    Use the broker's TLS hostname, not a URL with `mqtt://` or `https://`.
@@ -70,8 +64,7 @@ After changing the device Wi-Fi password, forget the saved `ESP32_Config`
 network on your phone or laptop if it cannot reconnect, then join with the new password.
 
 You can leave the MQTT host empty to finish Wi-Fi setup first and configure MQTT later.
-Blank stored password fields in the form mean **keep the saved value**; 
-home Wi-Fi and MQTT have explicit clear controls. 
+Blank stored password fields in the form mean **keep the saved value**. 
 The device Wi-Fi password can be changed but not cleared through the form. 
 If forgotten, hold BOOT for 10 seconds while running, then release it to erase all settings and reopen setup. 
 Passwords are not returned in the status/config response.
@@ -88,8 +81,6 @@ The default `SHIFT` press avoids typing a character into the active application.
 If the PC is already awake, the selected key is still sent; 
 `SPACE` or `ENTER` can therefore interact with whatever application currently has focus. 
 The firmware releases the key after the selected hold interval. 
-If USB disappears during a key sequence, it keeps an all-keys-up report pending and blocks further
-presses until that release can be delivered.
 
 The web portal's **Send wake command** button tests the same USB path locally,
 independently of the MQTT broker. It uses the **saved** key settings; 
@@ -102,6 +93,10 @@ In Device Manager, inspect the relevant **HID Keyboard Device** and use device
 properties or disconnect/reconnect to identify the ESP32 if several keyboards are listed.
 
 ## Wake over MQTT 
+
+You can use the simple MQTT client [docs/wake-mqtt-client.html](./docs/wake-mqtt-client.html).
+Open it in a browser and enter your broker's WebSocket endpoint and the ESP32's topic prefix.
+The following details show the MQTT topics used by the device.
 
 By default the device uses this topic prefix:
 
