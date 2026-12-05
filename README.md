@@ -5,10 +5,7 @@ press to a Windows PC. The board stays online while the PC sleeps or hibernates,
 so you can wake the PC before connecting with your remote desktop application.
 
 A simple MQTT client is included in [docs/wake-mqtt-client.html](./docs/wake-mqtt-client.html).
-Open it in a browser and enter your broker's secure WebSocket endpoint and the
-ESP32's topic prefix. Wake commands use QoS 0 with retain off and no automatic
-retry. The client shows ESP32 feedback separately from connection status; check
-your remote desktop app to confirm the PC is awake.
+Open it in a browser and enter your broker's WebSocket endpoint and the ESP32's topic prefix.
 
 ![Configure the ESP32-S3 locally, publish a wake command through the MQTT broker, and connect with a remote desktop app after the board wakes the Windows PC over native USB.](docs/usage-framework.png)
 
@@ -19,7 +16,6 @@ The supplied PlatformIO target is **ESP32-S3**, using its **native USB port** as
 You need:
 
 - An ESP32-S3 and a USB data cable (or port).
-- An always-on power source for the board.
 - A 2.4 GHz Wi-Fi network available while the PC is asleep.
 - An MQTT broker reachable by both the board and your remote MQTT client.
 - A PC whose USB controller and Windows configuration support waking from the intended power state using a USB keyboard.
@@ -29,21 +25,8 @@ Test sleep and explicit hibernation separately.
 
 ## Build and flash
 
-Install [PlatformIO](https://docs.platformio.org/en/latest/core/installation/index.html)
-or its VS Code extension. Open this directory as a PlatformIO project.
-
-The project pins:
-
-| Component | Version / setting |
-| --- | --- |
-| PlatformIO Espressif32 platform | [`6.12.0`](https://github.com/platformio/platform-espressif32/releases/tag/v6.12.0) |
-| Arduino ESP32 core | `2.0.17`, supplied by that platform |
-| Board | `esp32-s3-devkitc-1` |
-| ArduinoMqttClient | `0.1.8` |
-| ArduinoJson | `6.21.5` |
-| USB mode | `ARDUINO_USB_MODE=0` — TinyUSB / USB OTG |
-| USB CDC at boot | `ARDUINO_USB_CDC_ON_BOOT=0` — logs use UART |
-| Serial monitor | `115200` baud |
+Install [PlatformIO](https://docs.platformio.org/en/latest/core/installation/index.html) or its VS Code extension. 
+Open this directory as a PlatformIO project.
 
 From the project directory:
 
