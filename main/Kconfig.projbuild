@@ -1,0 +1,35 @@
+menu "Wake Remote PC"
+
+    config WAKE_RESET_GPIO
+        int "Factory reset button GPIO (-1 disables)"
+        range -1 48
+        default 0
+        help
+            Hold low for ten seconds while running, then release to reset
+            the application's saved settings. GPIO0 is BOOT on most S3 boards.
+
+    config WAKE_USB_SELF_POWERED
+        bool "USB device has a separate always-on power supply"
+        default n
+        help
+            Enable only for a physically self-powered design with VBUS sensing.
+            A board powered from the target PC's USB cable is bus-powered.
+
+    config WAKE_USB_VBUS_GPIO
+        int "VBUS sense GPIO (-1 when unused)"
+        range -1 48
+        default -1
+        help
+            Required in self-powered mode. Use a suitable voltage divider or
+            comparator; never connect USB's 5 V directly to an ESP32 GPIO.
+
+    config WAKE_USB_MAX_POWER_MA
+        int "Maximum current drawn from USB VBUS (mA)"
+        range 2 500
+        default 2 if WAKE_USB_SELF_POWERED
+        default 500
+        help
+            Descriptor value for this board's actual hardware power design.
+            USB suspend current requirements still apply independently.
+
+endmenu

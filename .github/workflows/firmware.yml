@@ -1,0 +1,41 @@
+name: ESP-IDF firmware checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check portal and MQTT client flows
+        run: node --test tests/test_portal.cjs tests/test_mqtt_client.cjs
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ESP32-S3 and run native regression tests
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.6
+          target: esp32s3
+          path: '.'
+          command: idf.py build && python scripts/test_native.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esp32s3-firmware
+          path: |
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/wake_remote_pc.bin
+            build/wake_remote_pc.elf
+            build/flash_args
+          if-no-files-found: error

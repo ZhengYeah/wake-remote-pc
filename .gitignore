@@ -1,3 +1,14 @@
+# ESP-IDF generates these from sdkconfig.defaults and component manifests.
+# Keep dependencies.lock and the ready-to-flash files in flash/ under version control.
+/sdkconfig
+/sdkconfig.old
+/managed_components/
+
+# ESP-IDF and CMake build directories
+[Bb]uild/
+[Bb]uild-*/
+cmake-build-*/
+
 # Prerequisites
 *.d
 
@@ -38,18 +49,18 @@
 *.out
 *.app
 
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
-
-# CMake generated files
+# Local CMake settings and generated CMake/Ninja files
+CMakeUserPresets.json
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
 install_manifest.txt
 compile_commands.json
+build.ninja
+rules.ninja
+.ninja_deps
+.ninja_log
 
 # Temporary files
 *.tmp

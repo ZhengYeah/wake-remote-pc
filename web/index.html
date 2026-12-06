@@ -89,6 +89,7 @@
           <button class="secondary wide" type="button" id="wakeButton" disabled>Send test wake</button>
           <p class="last-wake" id="wakeReadiness">Waiting for USB status.</p>
           <p class="last-wake" id="lastWake">No wake result yet.</p>
+          <details class="help"><summary>USB sleep diagnostics</summary><p>Check this from a phone while the PC sleeps. A rising detach count means the USB stack saw a disconnect; a suspend event with remote wake enabled allows a wake request.</p><pre id="usbDiagnostics">Waiting for USB diagnostics…</pre></details>
           <div class="details"><div class="detail-row"><span>Setup Wi-Fi</span><span id="apState">Checking…</span></div><div class="detail-row"><span>Time running</span><span id="uptime">—</span></div></div>
           <button class="text-button" type="button" id="rebootButton" disabled>Restart device</button>
         </section>
@@ -148,7 +149,7 @@
       }
 
       function usbReady(status) {
-        return !!status && !!(status.usbSuspended ? status.usbRemoteWakeEnabled : status.usbMounted);
+        return !!status && !!status.usbMounted && (!status.usbSuspended || !!status.usbRemoteWakeEnabled);
       }
 
       function wakeInProgress() {
@@ -333,6 +334,19 @@
         text('wakeReadiness', wakeInProgress() ? 'Sending the key press. Waiting for release.' : (usbReady(s) ? 'Ready to send a test wake command.' : 'Connect native USB and enable USB keyboard wake on the PC.'));
         text('apState', s.apActive ? (s.apSsid || 'ESP32_Config') + (s.apPasswordSet ? ' · protected' : ' · open') : 'Starting…');
         text('uptime', uptime(s.uptimeSeconds));
+        if (s.usb) {
+          const u = s.usb;
+          text('usbDiagnostics', [
+            'Mounted: ' + !!s.usbMounted,
+            'Suspended: ' + !!s.usbSuspended,
+            'Remote wake armed: ' + !!s.usbRemoteWakeEnabled,
+            'Last event: ' + (u.lastEvent || 'none') + ' at ' + (u.lastEventMs || 0) + ' ms',
+            'Mount / detach: ' + (u.mountCount || 0) + ' / ' + (u.unmountCount || 0),
+            'Suspend / resume: ' + (u.suspendCount || 0) + ' / ' + (u.resumeCount || 0),
+            'Reports complete / failed: ' + (u.reportCompleteCount || 0) + ' / ' + (u.reportFailureCount || 0),
+            'Key release pending: ' + !!u.releasePending
+          ].join('\n'));
+        }
         if (s.lastWake) text('lastWake', String(s.lastWake));
         const topic = s.commandTopic || (state.config ? state.config.topicPrefix + '/command' : '');
         if (topic) text('mqttExample', 'Topic: ' + topic + '\nPayload: wake\nRetain: off' + (s.resultTopic ? '\nResult: ' + s.resultTopic : ''));
