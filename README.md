@@ -9,7 +9,14 @@ Then you can send a wake command to the ESP32 device to wake your PC.
 
 [![Usage framework](./docs/usage-framework.png)](./docs/usage-framework.png)
 
-## 1. Build and flash on Windows
+## 1. Flash the firmware
+
+### Option 1: Use the online Flash tool
+
+Open [https://zhengyeah.github.io/wake-remote-pc/](https://zhengyeah.github.io/wake-remote-pc/) with a desktop browser that supports WebUSB, such as Chrome or Edge.
+Follow the instructions to select the board, choose the firmware binary, and flash it over USB.
+
+### Option 2: Use the ESP-IDF Platform
 
 1. Install ESP-IDF **v5.5.6** using Espressif's installation tools or the ESP-IDF
    extension's setup workflow.
