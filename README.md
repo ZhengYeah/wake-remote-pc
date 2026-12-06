@@ -15,7 +15,7 @@ Then you can send a wake command to the ESP32 device to wake your PC.
    extension's setup workflow.
 2. Open the project directory in the **ESP-IDF terminal**, where `idf.py --version`
    reports ESP-IDF v5.5.6.
-3. Build with the ESP32-S3 target:
+3. Build with the ESP32-S3 target: 
 
    ```powershell
    idf.py set-target esp32s3
@@ -27,6 +27,7 @@ Then you can send a wake command to the ESP32 device to wake your PC.
    idf.py -p COM5 flash
    ```
 Or with the GUI: **Project → Set Target → esp32s3**, then **Build → Flash (choose UART)**.
+This firmware is supposed to be compatible with ESP32-S2, you can choose the S2 target if you have that board.
 
 ## 2. Configure the device
 
@@ -75,8 +76,7 @@ The same data is available at `http://<esp32-ip>/api/status`.
 | `resume_timeout` | Wake was attempted but USB did not become ready within ten seconds. |
 | `release_pending` | Key-up is still owed; new presses are blocked until release succeeds. |
 
-On Windows, identify the ESP32 keyboard specifically (USB product name:
-**Wake Remote PC Keyboard (ESP-IDF)**). Useful commands:
+On Windows, identify the ESP32 device specifically, usually HID Keyboard Device. Useful commands:
 
 ```powershell
 powercfg /a
@@ -84,10 +84,7 @@ powercfg /devicequery wake_armed
 powercfg /devicequery wake_programmable
 ```
 
-If programmable wake is supported, enable it in Device Manager or use the exact
-returned device name with **`powercfg /deviceenablewake "device name"`**. There is
-no extra `a` in `deviceenablewake`. Recheck after installing the new USB descriptor;
-Windows may create a different device entry.
+If programmable wake is supported, enable it in Device Manager. 
 
 ## Optional: Project map
 
@@ -106,16 +103,10 @@ Windows may create a different device entry.
 | `docs/wake-mqtt-client.html` | Browser MQTT client. |
 | `sdkconfig.defaults`, `main/Kconfig.projbuild` | Defaults and board-specific choices. |
 
-The coordinator polls USB at short intervals; HTTP, Wi-Fi and MQTT use separate
-tasks. Slow HTTP bodies, broker connections and Wi-Fi scans cannot block that
-coordinator. No Arduino libraries or generated portal header are needed.
-The factory application partition is 3 MiB; this version does not implement OTA.
+The coordinator polls USB at short intervals; HTTP, Wi-Fi and MQTT use separate tasks. 
+Slow HTTP bodies, broker connections and Wi-Fi scans cannot block that coordinator. 
 
 ## Optional: HTTP API
-
-Existing endpoints and public field names are retained. Responses omit passwords.
-`X-CSRF-Token` is required for POST; obtain it from GET config/status. No CORS
-allowance is enabled for other origins.
 
 | Method / path | Purpose |
 | --- | --- |
