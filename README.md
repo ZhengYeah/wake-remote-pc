@@ -1,155 +1,61 @@
-# Wake Remote PC — ESP-IDF
+# Wake Remote PC
 
-Native **ESP-IDF firmware for ESP32-S3**. The ESP32 stays connected to Wi-Fi and
+**ESP-IDF firmware for ESP32-S3**. The ESP32 stays connected to Wi-Fi and
 MQTT, receives the exact command `wake`, and sends a USB keyboard press to your
 PC. The configuration portal and browser MQTT client remain compatible with the
 Arduino version.
 
-This port replaces Arduino's USB, Wi-Fi, web-server, MQTT and storage wrappers
-with ESP-IDF APIs. It uses a **HID-only USB boot keyboard**, Espressif's
-`esp_tinyusb` component, and direct TinyUSB state queries. USB event counters
-help diagnose a PC that disconnects the device when entering sleep.
+A simple MQTT client is included in `docs/wake-mqtt-client.html`. 
+Configure the broker hostname, TLS port, etc.
+Then you can send a wake command to the ESP32 device to wake your PC. 
 
-**A completed build does not establish USB wake support on your physical PC.**
-Check sleep and hibernation separately using [the hardware procedure](docs/HARDWARE_TESTS.md).
-The firmware requests remote wake only when the keyboard is enumerated,
-suspended, and armed by the USB host. It cannot resume a genuinely disconnected bus.
-
-## Supported build
-
-| Component | Pinned version / setting |
-| --- | --- |
-| Target | ESP32-S3 with native USB OTG; at least 4 MB flash |
-| ESP-IDF | **v5.5.6**; manifest accepts the 5.5 release series |
-| Espressif USB integration | `espressif/esp_tinyusb` **2.2.1** |
-| TinyUSB | `espressif/tinyusb` **0.19.0~3** |
-| MQTT | ESP-MQTT included with ESP-IDF |
-| USB functions | One HID boot keyboard; no application CDC serial interface |
-| Console | UART0, 115200 baud |
-| Defaults | 4 MB flash configuration, no PSRAM required, USB bus-powered descriptor |
-
-Use Espressif's **ESP-IDF VS Code extension** or an ESP-IDF command prompt.
-Arduino IDE and PlatformIO are not needed for this version. Dependencies are
-declared in `main/idf_component.yml`; the component manager downloads the exact
-USB versions during configuration. USB callback ownership changed across releases,
-so keep these pins unless deliberately updating and retesting the integration.
-
-## Build and flash on Windows
+## 1. Build and flash on Windows
 
 1. Install ESP-IDF **v5.5.6** using Espressif's installation tools or the ESP-IDF
    extension's setup workflow. Install the ESP32-S3 tools.
 2. Open the project directory in the **ESP-IDF terminal**, where `idf.py --version`
    reports ESP-IDF v5.5.6.
-3. Build:
+3. Build with the ESP32-S3 target:
 
    ```powershell
    idf.py set-target esp32s3
    idf.py build
    ```
-
 4. Flash, replacing `COM5` with the board's programming port:
 
    ```powershell
    idf.py -p COM5 flash
    ```
+Or with the GUI: **Project → Set Target → esp32s3**, then **Build → Flash (choose UART)**.
 
-For a board with a USB-to-UART connector, the UART console is available with:
+## 2. Configure the device
 
-```powershell
-idf.py -p COM5 monitor
-```
+Plug the ESP32 into a USB port on your PC.
 
-Exit the monitor with **Ctrl+]**. A combined `idf.py -p COM5 flash monitor` is
-convenient when using the UART bridge.
-
-### One USB connector and no RESET button
-
-The running firmware exposes a keyboard, so its native USB port **does not remain
-a serial COM port**. To flash through that connector:
-
-1. Disconnect USB power.
-2. Hold **BOOT** while reconnecting the USB data cable.
-3. Release BOOT and select the newly appearing bootloader COM port.
-4. Run `idf.py -p COM5 flash` with that port.
-5. If the board remains in download mode, unplug/replug without holding BOOT.
-
-Use the web portal for runtime diagnostics. An external 3.3 V UART adapter is
-optional; application USB serial is deliberately absent from the default build.
-If the board has neither BOOT nor RESET, use its manufacturer's documented
-download-mode procedure; pin layouts differ.
-
-### Preserve existing settings
-
-The port reads the same **schema 1 JSON blob**, NVS namespace `wakepc`, key
-`config`, as the original project. `partitions.csv` keeps NVS at **0x9000** with
-size **0x5000**. Device ID formatting is preserved, keeping the default topic stable.
-
-Use ordinary `idf.py flash` for migration. **Do not run `erase-flash` if you want
-to keep saved credentials.** An existing custom partition layout may need a
-separate migration. Flash the complete ESP-IDF build (bootloader, partition
-table, application), rather than only replacing an Arduino application image.
-The application never automatically erases NVS because initialization failed.
-
-## Configure the device
-
-The current upstream project's setup behavior is retained:
-
-1. On a new device, join **ESP32_Config**, initially open, and open
+1. On a new device (remote phone), join **ESP32_Config**, initially open, and open
    **http://192.168.4.1/**. There is **no device-key login**.
 2. Choose a home **2.4 GHz Wi-Fi** network and enter its password.
-3. Set an **8–63-character setup Wi-Fi password** to protect ESP32_Config.
+3. Set an **setup Wi-Fi password** to protect ESP32_Config.
 4. Enter MQTT settings. For Internet use, enable TLS, use the broker hostname
    and TLS TCP port (usually 8883), and paste its trusted root CA PEM certificate.
 5. Select **Save & restart**. Rejoin ESP32_Config using the setup password, or
    visit the board's home-network IP.
 
-ESP32_Config **remains available** after the station connects, as in the current
-repository. Captive DNS listens on the AP address. The portal is also reachable
-on the LAN. The page uses per-boot CSRF tokens for mutations; there is no separate
-HTTP account login. Limit access to your trusted networks.
-
-Blank stored password fields mean **keep the saved value**. Explicit clear
-controls apply to Wi-Fi/MQTT passwords; the setup Wi-Fi password cannot be
-cleared through the form. MQTT can be configured later by leaving the broker
-hostname empty. CA hostname and date checks remain enabled; MQTT TLS waits for
-SNTP time before connecting.
+ESP32_Config **remains available** after the station connects.
+You can rejoin it to change settings or check status,
+or forget it to avoid accidental connections.
 
 Hold **BOOT for ten seconds while the firmware is running**, then release it to
-clear application settings. This differs from holding BOOT during power-up to
-enter the ROM bootloader. The reset GPIO can be changed or disabled in menuconfig.
+clear application settings. 
 
-## Send a wake command
+## 3. Send a wake command
 
-Keep using [the browser MQTT client](docs/wake-mqtt-client.html), MQTTX, or another
-MQTT client. The **browser** connects to a WebSocket endpoint such as
+You can use [the browser MQTT client](docs/wake-mqtt-client.html) included in the `docs` directory. 
+The **browser** connects to a WebSocket endpoint such as
 `wss://your-broker:8084/mqtt`; the **ESP32** connects using MQTT over TCP/TLS.
 These ports differ but must lead to the same broker and topic namespace.
 
-| Topic | Payload / behavior | Retained |
-| --- | --- | --- |
-| `<prefix>/command` | Exactly four ASCII bytes: `wake` | **Off** |
-| `<prefix>/status` | `online`; Last Will `offline` | Yes |
-| `<prefix>/result` | JSON with `ok`, `code`, `message` | No |
-
-Default prefix: `wake-remote-pc/<12-hex-device-id>`. The configuration page shows
-the actual prefix. Subscribe to `/result` before publishing. Use **QoS 0** for
-commands. Clean sessions, a QoS 0 subscription, bounded request queues, and a
-five-second cooldown avoid an offline backlog or repeated presses. Retained
-messages delivered when subscribing are rejected; always leave Retain off at
-the publisher as well. MQTT 3.1.1 does not preserve that flag for every live
-delivery, so the device cannot detect every retained publish made by an
-already-connected publisher.
-
-Example success:
-
-```json
-{"ok":true,"code":"key_sent","message":"USB resumed; key-down and key-up transfers completed. PC readiness is not confirmed."}
-```
-
-`online` describes the ESP32's MQTT connection. `key_sent` means both HID report
-transfers completed. Neither confirms Windows or RDP readiness.
-
-## Investigate the sleep problem
+## Optional: Troubleshoot USB sleep behavior
 
 Open the setup page **from another device** and expand **USB sleep diagnostics**.
 The same data is available at `http://<esp32-ip>/api/status`.
@@ -183,26 +89,7 @@ returned device name with **`powercfg /deviceenablewake "device name"`**. There 
 no extra `a` in `deviceenablewake`. Recheck after installing the new USB descriptor;
 Windows may create a different device entry.
 
-## USB power configuration
-
-Connect the **native USB/OTG data connector** to the target PC, not the board's
-USB-to-UART connector. Default descriptors describe a bus-powered device drawing
-up to 500 mA. This is a development-board default, not a claim of USB power
-compliance: an always-on Wi-Fi radio exceeds standard USB suspend current limits.
-The PC port must keep powering the board for this arrangement to work in practice.
-
-For a properly designed independent always-on supply, select **Wake Remote PC →
-USB device has a separate always-on power supply** in `idf.py menuconfig` and
-configure the VBUS sense GPIO and actual VBUS current. A self-powered design
-must sense the host's VBUS through an appropriate divider/comparator and avoid
-back-powering it. ESP32 GPIOs are not 5 V tolerant. The code rejects missing or
-conflicting VBUS pins. Follow your board's power schematic before combining supplies.
-
-The supply arrangement and USB controller policy still matter with ESP-IDF.
-Changing frameworks is a testable implementation change, not a guaranteed cure
-for a host that disconnects the USB bus during sleep.
-
-## Project map
+## Optional: Project map
 
 | File | Responsibility |
 | --- | --- |
@@ -224,7 +111,7 @@ tasks. Slow HTTP bodies, broker connections and Wi-Fi scans cannot block that
 coordinator. No Arduino libraries or generated portal header are needed.
 The factory application partition is 3 MiB; this version does not implement OTA.
 
-## HTTP API
+## Optional: HTTP API
 
 Existing endpoints and public field names are retained. Responses omit passwords.
 `X-CSRF-Token` is required for POST; obtain it from GET config/status. No CORS
@@ -244,21 +131,6 @@ Common result codes remain `key_sent`, `wake_not_armed`, `usb_not_mounted`,
 `resume_timeout`, `keyboard_not_ready`, `key_transfer_failed`, `release_pending`,
 `usb_busy`, `ignored_command`, `cooldown`, and `expired_command`.
 `remote_wake_failed` means the USB stack refused the resume signal.
-
-## Verification
-
-With ESP-IDF exported, a host C/C++ compiler, Python 3 and Node.js:
-
-```sh
-python scripts/test_native.py
-node --test tests/test_portal.cjs tests/test_mqtt_client.cjs
-idf.py build
-```
-
-Host tests exercise actual parser/state-machine code with narrow hardware/NVS
-stubs. They do not emulate USB electrical behavior, Wi-Fi RF, a real TLS broker,
-or Windows power policy. See [BUILD_REPORT](docs/BUILD_REPORT.md) for validation
-performed and [HARDWARE_TESTS](docs/HARDWARE_TESTS.md) for remaining physical checks.
 
 ## References
 
