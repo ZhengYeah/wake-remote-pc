@@ -50,7 +50,6 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
   <button type="button" id="wake" class="wake" aria-describedby="hint" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.3 4.7a9 9 0 1 0 11.4 0"/></svg><span id="wakeLabel">Wake PC</span></button>
   <p class="hint" id="hint">Enter your broker settings below, then connect.</p>
   <div class="result" id="result" role="status" aria-atomic="true" data-state="neutral"><strong>Last wake result</strong><p id="resultText">No wake command sent yet.</p></div>
-  <p class="outcome-help">ESP32 feedback reports the USB wake action. Check your remote desktop app to confirm the PC is awake.</p>
 </section>
 <section class="panel" aria-label="Broker settings">
   <h2>Broker settings</h2>
@@ -65,7 +64,6 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
     <small class="help" id="topicHelp">Copy the topic prefix from your ESP32 settings. Leave off /command, /status and /result.</small>
     <label class="check"><input type="checkbox" id="remember" checked><span>Remember broker address, username and topic on this browser.</span></label>
     <label class="check"><input type="checkbox" id="rememberPassword" aria-describedby="passwordWarning"><span>Remember MQTT password on this browser.</span></label>
-    <small class="help" id="passwordWarning">The password is stored unencrypted in browser storage. Enable only on a trusted personal device. Uncheck to remove the saved password.</small>
     <div class="actions"><button type="submit" id="connect">Connect broker</button><button type="button" id="disconnect" class="secondary" disabled>Disconnect</button></div>
     <p class="notice" id="connectionText" role="status" aria-atomic="true">Connect to check the ESP32 status.</p>
     <details class="command-details"><summary class="details-title">Connection &amp; command details</summary><dl>

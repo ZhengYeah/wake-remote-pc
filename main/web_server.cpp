@@ -126,8 +126,8 @@ bool validateMutation(httpd_req_t* request) {
     return true;
 }
 
-// Optional bodies for scan/wake/reboot are drained with the same bounds. This
-// avoids treating a persistent connection's unread body as the next request.
+// Optional bodies for scan/wake/reboot are drained with the same bounds. 
+// This avoids treating a persistent connection's unread body as the next request.
 bool readBody(httpd_req_t* request, std::string& body, bool required) {
     if (request->content_len > MAX_CONFIG_BODY_BYTES || (required && !request->content_len)) {
         httpd_resp_set_hdr(request, "Connection", "close");

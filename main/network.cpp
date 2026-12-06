@@ -92,8 +92,8 @@ void finishScan(bool success, const char* error, uint32_t now) {
             result.state = WifiScanState::Failed;
             error = "scan_failed";
         } else {
-            // Consume records one at a time: RAM use is fixed even in a dense
-            // environment. Always release the SDK's remaining result buffer.
+            // Consume records one at a time: RAM use is fixed even in a dense environment. 
+            // Always release the SDK's remaining result buffer.
             for (uint16_t i = 0; i < count; ++i) {
                 wifi_ap_record_t record{};
                 if (esp_wifi_scan_get_ap_record(&record) != ESP_OK) break;

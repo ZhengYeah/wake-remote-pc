@@ -43,6 +43,7 @@ uint32_t lastAcceptedAt = 0;
 bool reportToMqtt = false;
 bool resetPinReady = false;
 
+// Remember the last wake result for /api/status and MQTT.
 void rememberResult(const WakeResult& result, bool notifyMqtt) {
     const std::string text = std::string(result.code) + ": " + result.message;
     xSemaphoreTake(appMutex, portMAX_DELAY);
@@ -53,7 +54,7 @@ void rememberResult(const WakeResult& result, bool notifyMqtt) {
         ESP_LOGW(TAG, "MQTT result queue full; result remains available in /api/status");
     }
 }
-
+// Return true if the request is accepted and will be processed.
 bool acceptRequest(const WakeRequest& request, WakeResult& error) {
     const uint32_t now = millisNow();
     xSemaphoreTake(appMutex, portMAX_DELAY);
@@ -77,6 +78,7 @@ bool acceptRequest(const WakeRequest& request, WakeResult& error) {
     return accepted;
 }
 
+// Preprocessor. Only complied if CONFIG_WAKE_RESET_GPIO is set to a valid GPIO number in sdkconfig.
 void configureResetButton() {
 #if CONFIG_WAKE_RESET_GPIO >= 0
     const gpio_num_t pin = static_cast<gpio_num_t>(CONFIG_WAKE_RESET_GPIO);
@@ -102,6 +104,7 @@ bool resetButtonDown() {
 #endif
 }
 
+// Poll the factory reset button and clear settings if held for 10 seconds.
 void pollResetButton(uint32_t now) {
     static bool held = false;
     static bool handled = false;
@@ -125,6 +128,7 @@ void pollResetButton(uint32_t now) {
     }
 }
 
+// Task that coordinates USB wake, reset button, and restart timing.
 void coordinator() {
     bool usbDetached = false;
     uint32_t detachedAt = 0;
@@ -224,6 +228,7 @@ std::string lastWakeText() {
 }
 }
 
+// Main entry point. Initializes the application and starts the coordinator task.
 extern "C" void app_main() {
     using namespace wakepc;
     appMutex = xSemaphoreCreateMutex();

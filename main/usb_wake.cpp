@@ -80,8 +80,8 @@ const uint8_t configurationDescriptor[] = {
                        0x81, sizeof(hid_keyboard_report_t), 10),
 };
 
-// Espressif/TinyUSB development VID/PID. Obtain an allocated VID/PID for a
-// commercial product. A class-at-interface device avoids composite CDC quirks.
+// Espressif/TinyUSB development VID/PID. Obtain an allocated VID/PID for a commercial product. 
+// A class-at-interface device avoids composite CDC quirks.
 const tusb_desc_device_t deviceDescriptor = {
     .bLength = sizeof(tusb_desc_device_t),
     .bDescriptorType = TUSB_DESC_DEVICE,
@@ -144,8 +144,8 @@ void deviceEvent(tinyusb_event_t* event, void*) {
             currentModifier.store(0);
             currentKey.store(0);
             lastEvent.store(UsbEvent::Unmounted);
-            // A release obligation survives disconnect/re-enumeration. Nothing
-            // here sends a report or starts another remote-wakeup request.
+            // A release obligation survives disconnect/re-enumeration. 
+            // Nothing here sends a report or starts another remote-wakeup request.
             break;
         case TINYUSB_EVENT_SUSPENDED:
             eventSuspended.store(true);
@@ -330,8 +330,8 @@ bool disconnectUsbForRestart() {
     shuttingDown.store(true);
     if (initialized.load() && !tud_disconnect()) return false;
     initialized.store(false);
-    // Only retire a release obligation after the driver accepted a physical
-    // detach. The caller supplies the 100 ms removal grace period before reset.
+    // Only retire a release obligation after the driver accepted a physical detach. 
+    // The caller supplies the 100 ms removal grace period before reset.
     inFlight.store(Transfer::None);
     releasePending.store(false);
     releaseAwaiting = false;

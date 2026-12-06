@@ -9,6 +9,7 @@ uint16_t read16(const uint8_t* data) {
 }
 }
 
+// Build a minimal DNS response for a query to the captive portal's IP address.
 size_t captiveDnsAnswer(uint8_t* packet, size_t length, size_t capacity) {
     if (!packet || length > capacity || length < 12 || (packet[2] & 0xf8) ||
         read16(packet + 4) != 1 || read16(packet + 6) != 0 || read16(packet + 8) != 0) return 0;
