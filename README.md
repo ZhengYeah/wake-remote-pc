@@ -1,18 +1,18 @@
 # Wake Remote PC
 
 **ESP-IDF firmware for ESP32-S3**. The ESP32 stays connected to Wi-Fi and
-MQTT, receives the exact command `wake`, and sends a USB keyboard press to your
-PC. The configuration portal and browser MQTT client remain compatible with the
-Arduino version.
+MQTT, receives the command `wake`, and sends a USB keyboard press to your PC.
 
 A simple MQTT client is included in `docs/wake-mqtt-client.html`. 
 Configure the broker hostname, TLS port, etc.
 Then you can send a wake command to the ESP32 device to wake your PC. 
 
+[![Usage framework](./docs/usage-framework.png)](./docs/usage-framework.png)
+
 ## 1. Build and flash on Windows
 
 1. Install ESP-IDF **v5.5.6** using Espressif's installation tools or the ESP-IDF
-   extension's setup workflow. Install the ESP32-S3 tools.
+   extension's setup workflow.
 2. Open the project directory in the **ESP-IDF terminal**, where `idf.py --version`
    reports ESP-IDF v5.5.6.
 3. Build with the ESP32-S3 target:
@@ -36,7 +36,7 @@ Plug the ESP32 into a USB port on your PC.
    **http://192.168.4.1/**.
 2. Choose a home **2.4 GHz Wi-Fi** network and enter its password.
 3. Set an **setup Wi-Fi password** to protect ESP32_Config.
-4. Enter MQTT settings. For Internet use, enable TLS, use the broker hostname
+4. Enter MQTT settings. Use the broker hostname
    and TLS TCP port (usually 8883), and paste its trusted root CA PEM certificate.
 5. Select **Save & restart**. Rejoin ESP32_Config using the setup password, or
    visit the board's home-network IP.

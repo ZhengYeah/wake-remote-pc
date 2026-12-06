@@ -1,5 +1,4 @@
 # Name, Type, SubType, Offset, Size, Flags
-# Preserve the original Arduino default NVS location for in-place migration.
 nvs,      data, nvs,     0x9000,  0x5000,
 phy_init, data, phy,     0xf000,  0x1000,
 factory,  app,  factory, 0x10000, 0x300000,
