@@ -33,7 +33,7 @@ Or with the GUI: **Project → Set Target → esp32s3**, then **Build → Flash 
 Plug the ESP32 into a USB port on your PC.
 
 1. On a new device (remote phone), join **ESP32_Config**, initially open, and open
-   **http://192.168.4.1/**. There is **no device-key login**.
+   **http://192.168.4.1/**.
 2. Choose a home **2.4 GHz Wi-Fi** network and enter its password.
 3. Set an **setup Wi-Fi password** to protect ESP32_Config.
 4. Enter MQTT settings. For Internet use, enable TLS, use the broker hostname
