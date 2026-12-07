@@ -130,7 +130,11 @@ test('wake sends exactly one non-retained QoS 0 command and waits for device fee
   app.message(connection, 'result', deviceResult);
   assert.equal(app.nodes.result.dataset.state, 'good');
   assert.match(app.nodes.resultText.textContent, /USB key press sent/i);
-  app.advance(6000);
+  app.advance(14999);
+  assert.equal(app.nodes.wake.disabled, true);
+  app.wake();
+  assert.equal(connection.publishes.length, 1);
+  app.advance(1);
   assert.equal(app.nodes.wake.disabled, false);
   assert.equal(connection.publishes.length, 1);
 });

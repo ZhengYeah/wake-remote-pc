@@ -80,7 +80,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 'use strict';
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'wake-remote-pc-mqtt-v1';
-const COOLDOWN_MS = 5000, RESULT_TIMEOUT_MS = 20000;
+const COOLDOWN_MS = 15000, RESULT_TIMEOUT_MS = 20000;
 let client = null, endpoint = '', prefix = '', ready = false, device = 'unknown';
 let pending = false, sending = false, resultTimer = null, cooldownTimer = null, cooldownUntil = 0;
 let generation = 0, wakeAttempt = 0, feedback = false, statusFeedback = false;

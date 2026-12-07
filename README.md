@@ -80,7 +80,7 @@ The same data is available at `http://<esp32-ip>/api/status`.
 | Suspended, remote wake disabled | Host has not armed this device. Check its Windows power-management entry. |
 | Unmounted; detach counter rises; uptime continues | USB stack saw a disconnect/reset path. Compare another USB port and USB power behavior. |
 | Uptime restarts | MCU reset or power loss; check supply and UART reset reason. |
-| `resume_timeout` | Wake was attempted but USB did not become ready within ten seconds. |
+| `resume_timeout` | Wake was attempted but USB did not become ready within 15 seconds. |
 | `release_pending` | Key-up is still owed; new presses are blocked until release succeeds. |
 
 On Windows, identify the ESP32 device specifically, usually HID Keyboard Device. Useful commands:

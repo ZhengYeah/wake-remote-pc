@@ -69,7 +69,7 @@ board VBUS/power design. If uptime restarts, investigate power/reset first.
 - Set a retained `wake` while the ESP32 is disconnected, then reconnect. The
   replay on subscription must be rejected. Remove the retained command afterwards.
   Always use Retain off for real commands; MQTT3.1.1 live forwards can clear the flag.
-- Send rapid commands: at most one accepted command per five seconds, with no
+- Send rapid commands: at most one accepted command per 15 seconds, with no
   delayed burst when the PC or MQTT connection returns.
 - Turn off the broker and Wi-Fi separately. The AP must stay usable; after service
   returns, Wi-Fi/MQTT reconnect. There must be no stale wake queued from offline time.

@@ -88,7 +88,7 @@ std::string lastWakeText() { return "No wake command has been sent."; }
 bool enqueueWake(bool fromMqtt, WakeResult& error) {
     CHECK(!fromMqtt);
     if (!queueAccepts) {
-        setWakeResult(error, false, "cooldown", "Wait five seconds.");
+        setWakeResult(error, false, "cooldown", "Wait 15 seconds.");
         return false;
     }
     ++queued;

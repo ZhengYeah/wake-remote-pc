@@ -430,7 +430,7 @@ void pollUsbWake(uint32_t now) {
                 stage.store(Stage::Settle);
                 stageSince = now;
             } else if (elapsed(now, stageSince, USB_RESUME_TIMEOUT_MS)) {
-                finish(false, "resume_timeout", "Remote wake was requested, but USB did not resume within 10 seconds.");
+                finish(false, "resume_timeout", "Remote wake was requested, but USB did not resume within 15 seconds.");
             }
             return;
         case Stage::Settle:

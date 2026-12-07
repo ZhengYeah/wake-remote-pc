@@ -66,7 +66,7 @@ bool acceptRequest(const WakeRequest& request, WakeResult& error) {
     } else if (elapsed(now, request.receivedAt, 10000)) {
         setWakeResult(error, false, "expired_command", "The queued command expired without sending a key.");
     } else if (wakeAcceptedBefore && !elapsed(now, lastAcceptedAt, WAKE_COOLDOWN_MS)) {
-        setWakeResult(error, false, "cooldown", "Wait at least five seconds between accepted wake commands.");
+        setWakeResult(error, false, "cooldown", "Wait at least 15 seconds between accepted wake commands.");
     } else if (startUsbWake(settings, now, error)) {
         wakeAcceptedBefore = true;
         lastAcceptedAt = now;

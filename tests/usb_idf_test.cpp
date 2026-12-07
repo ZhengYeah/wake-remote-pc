@@ -142,8 +142,8 @@ void resumeSuccess() {
 
 void resumeTimeout() {
     mount(); suspend(true); start(0); poll(5);
-    poll(10004); noResult();
-    poll(10005);
+    poll(15004); noResult();
+    poll(15005);
     result(false, "resume_timeout");
     CHECK(!wakepc::usbWakeBusy());
     CHECK(fake_idf::reports.empty());
