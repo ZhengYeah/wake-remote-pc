@@ -38,7 +38,8 @@ Record the board model, power source, USB port/cable, Windows build, output of
 4. Capture GET /api/status before sleep, while asleep and after a wake attempt.
    Record flat USB states, nested USB event counters and uptime.
 5. A normal suspended/armed path is mounted=true, suspended=true,
-   remoteWakeEnabled=true. Publish one exact `wake`, Retain off, QoS0.
+   remoteWakeEnabled=true. Publish one exact `wake`, Retain off, QoS0. Allow
+   up to 30 seconds for the PC to wake.
 6. Confirm resumeCount increases, USB resumes, both reports complete, and the PC
    actually wakes. Then check RDP separately.
 7. Repeat at least five sleep/resume cycles and one longer sleep period.
@@ -69,7 +70,7 @@ board VBUS/power design. If uptime restarts, investigate power/reset first.
 - Set a retained `wake` while the ESP32 is disconnected, then reconnect. The
   replay on subscription must be rejected. Remove the retained command afterwards.
   Always use Retain off for real commands; MQTT3.1.1 live forwards can clear the flag.
-- Send rapid commands: at most one accepted command per 15 seconds, with no
+- Send rapid commands: at most one accepted command per 30 seconds, with no
   delayed burst when the PC or MQTT connection returns.
 - Turn off the broker and Wi-Fi separately. The AP must stay usable; after service
   returns, Wi-Fi/MQTT reconnect. There must be no stale wake queued from offline time.

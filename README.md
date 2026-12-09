@@ -63,6 +63,9 @@ The **browser** connects to a WebSocket endpoint such as
 `wss://your-broker:8084/mqtt`; the **ESP32** connects using MQTT over TCP/TLS.
 These ports differ but must lead to the same broker and topic namespace.
 
+After sending a wake command, allow up to 30 seconds for the PC to wake.
+The ESP32 accepts wake commands at least 30 seconds apart.
+
 ## Optional: Troubleshoot USB sleep behavior
 
 Open the setup page **from another device** and expand **USB sleep diagnostics**.
@@ -80,7 +83,7 @@ The same data is available at `http://<esp32-ip>/api/status`.
 | Suspended, remote wake disabled | Host has not armed this device. Check its Windows power-management entry. |
 | Unmounted; detach counter rises; uptime continues | USB stack saw a disconnect/reset path. Compare another USB port and USB power behavior. |
 | Uptime restarts | MCU reset or power loss; check supply and UART reset reason. |
-| `resume_timeout` | Wake was attempted but USB did not become ready within 15 seconds. |
+| `resume_timeout` | The ESP32 requested a wake, but USB did not resume within 30 seconds. |
 | `release_pending` | Key-up is still owed; new presses are blocked until release succeeds. |
 
 On Windows, identify the ESP32 device specifically, usually HID Keyboard Device. Useful commands:

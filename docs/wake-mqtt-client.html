@@ -80,7 +80,10 @@ input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid
 'use strict';
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'wake-remote-pc-mqtt-v1';
-const COOLDOWN_MS = 15000, RESULT_TIMEOUT_MS = 20000;
+const COOLDOWN_MS = 30000;
+// Allow the 30-second USB resume window plus time for key transfers and MQTT delivery.
+const RESULT_TIMEOUT_MS = 40000;
+const wakeHint = 'Allow up to 30 seconds for the PC to wake.';
 let client = null, endpoint = '', prefix = '', ready = false, device = 'unknown';
 let pending = false, sending = false, resultTimer = null, cooldownTimer = null, cooldownUntil = 0;
 let generation = 0, wakeAttempt = 0, feedback = false, statusFeedback = false;
@@ -120,7 +123,7 @@ function refresh() {
   $('hint').textContent = !client ? 'Enter your broker settings below, then connect.'
     : !client.connected ? 'Connecting to your broker…'
     : !ready ? 'Setting up device status and feedback…'
-    : pending ? sending ? 'Sending one wake command…' : 'Waiting up to 20 seconds for the ESP32 result.'
+    : pending ? sending ? 'Sending one wake command…' : 'Waiting for the ESP32 result.'
     : device === 'offline' ? 'ESP32 reports offline. Wait for it to reconnect.'
     : cooling ? 'Wait ' + remaining + 's before sending another command.'
     : !feedback ? 'You can send, but ESP32 feedback is unavailable. Delivery cannot be confirmed.'
@@ -294,7 +297,7 @@ function wake() {
   resultTimer = setTimeout(()=>{
     if (g !== generation || attempt !== wakeAttempt || !pending) return;
     clearPending();
-    result('No ESP32 result received within 20 seconds. Wake outcome is unknown. Check your remote desktop app, then the device, topic and broker permissions.','bad');
+    result('No ESP32 result received within '+(RESULT_TIMEOUT_MS / 1000)+' seconds. Wake outcome is unknown. Check your remote desktop app, then the device, topic and broker permissions.','bad');
     refresh();
   },RESULT_TIMEOUT_MS);
   // QoS 0 has no broker acknowledgment. The callback only reports the local send.
@@ -309,8 +312,8 @@ function wake() {
       log('Command sent using QoS 0; broker delivery is unconfirmed.');
       if (!feedback) {
         clearPending();
-        result('Command sent. ESP32 feedback is unavailable, so delivery is unconfirmed. Check your remote desktop app.');
-      } else result('Command sent. Waiting for ESP32 feedback…');
+        result('Command sent. ESP32 feedback is unavailable, so delivery is unconfirmed. '+wakeHint);
+      } else result('Command sent. '+wakeHint);
     }
     refresh();
   });

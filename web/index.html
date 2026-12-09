@@ -330,7 +330,11 @@
           text('usbStatus', s.usbMounted ? 'Connected' : 'Not connected');
           text('usbDetail', s.usbMounted ? 'USB keyboard ready' : 'Check the native USB connection');
         }
-        text('wakeReadiness', wakeInProgress() ? 'Sending the key press. Waiting for release.' : (usbReady(s) ? 'Ready to send a test wake command.' : 'Connect native USB and enable USB keyboard wake on the PC.'));
+        if (wakeInProgress()) {
+          text('wakeReadiness', s.usb && s.usb.releasePending ? 'Waiting for key release.' : 'Wake in progress. Allow up to 30 seconds for the PC to wake.');
+        } else {
+          text('wakeReadiness', usbReady(s) ? 'Ready to send a test wake command.' : 'Connect native USB and enable USB keyboard wake on the PC.');
+        }
         text('apState', s.apActive ? (s.apSsid || 'ESP32_Config') + (s.apPasswordSet ? ' · protected' : ' · open') : 'Starting…');
         text('uptime', uptime(s.uptimeSeconds));
         if (s.usb) {
@@ -471,7 +475,7 @@
         text('wakeButton', 'Sending…');
         await runAction(async () => {
           const result = await request('/api/wake', 'POST', {});
-          notice(result.message || 'Wake request queued. Check your PC or remote desktop client for the result.');
+          notice(result.message || 'Wake command queued. Allow up to 30 seconds for the PC to wake.');
         });
         text('wakeButton', 'Send test wake');
       });

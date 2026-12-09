@@ -1,4 +1,5 @@
 #include "wake_core.h"
+#include "settings.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -41,8 +42,8 @@ void testCommandAndTimers() {
     CHECK(!wakepc::isWakePayload(reinterpret_cast<const uint8_t*>("WAKE"), 4));
     CHECK(!wakepc::isWakePayload(reinterpret_cast<const uint8_t*>("{\"cmd\":\"wake\"}"), 14));
     CHECK(!wakepc::isWakePayload(reinterpret_cast<const uint8_t*>("wake\0"), 5));
-    CHECK(!wakepc::elapsed(4999, 0, 5000));
-    CHECK(wakepc::elapsed(5000, 0, 5000));
+    CHECK(!wakepc::elapsed(29999, 0, WAKE_COOLDOWN_MS));
+    CHECK(wakepc::elapsed(30000, 0, WAKE_COOLDOWN_MS));
     const uint32_t nearWrap = std::numeric_limits<uint32_t>::max() - 1000;
     CHECK(!wakepc::elapsed(static_cast<uint32_t>(nearWrap + 4999), nearWrap, 5000));
     CHECK(wakepc::elapsed(static_cast<uint32_t>(nearWrap + 5000), nearWrap, 5000));

@@ -68,7 +68,7 @@ async function portal(apPasswordSet, failSave = false, postGate, options = {}) {
         if (postGate) await postGate;
         ok = !failSave;
         body = !ok ? { message: 'Storage failed.' } : url === '/api/wake'
-          ? { message: 'Wake command accepted.' } : { message: 'Restarting.', restarting: true };
+          ? { message: 'Wake command queued. Allow up to 30 seconds for the PC to wake.' } : { message: 'Restarting.', restarting: true };
       }
       return { ok, status: ok ? 200 : 507, json: async () => body };
     }
@@ -187,7 +187,7 @@ test('an in-flight wake blocks other actions and restores the controls afterward
   assert.equal(app.nodes.configFields.disabled, false);
   assert.equal(app.nodes.wakeButton.disabled, false);
   assert.equal(app.nodes.wakeButton.textContent, 'Send test wake');
-  assert.match(app.nodes.notice.textContent, /Wake command accepted/);
+  assert.match(app.nodes.notice.textContent, /Wake command queued.*30 seconds for the PC to wake/);
 });
 
 test('failed wake and restart requests restore controls without stopping the page', async () => {

@@ -123,14 +123,15 @@ test('wake sends exactly one non-retained QoS 0 command and waits for device fee
   publish.callback(null);
   assertNoBrokerAcknowledgment(app);
   assert.notEqual(app.nodes.result.dataset.state, 'good');
-  assert.match(app.nodes.resultText.textContent, /waiting.*ESP32|ESP32.*waiting/i);
+  assert.match(app.nodes.resultText.textContent, /30 seconds for the PC to wake/i);
+  assert.match(app.nodes.hint.textContent, /waiting.*ESP32/i);
   assert.equal(app.nodes.wake.disabled, true);
   app.wake();
   assert.equal(connection.publishes.length, 1);
   app.message(connection, 'result', deviceResult);
   assert.equal(app.nodes.result.dataset.state, 'good');
   assert.match(app.nodes.resultText.textContent, /USB key press sent/i);
-  app.advance(14999);
+  app.advance(29999);
   assert.equal(app.nodes.wake.disabled, true);
   app.wake();
   assert.equal(connection.publishes.length, 1);
@@ -148,7 +149,7 @@ test('fast device feedback survives a later local publish callback', () => {
   connection.publishes[0].callback(null);
   assert.equal(app.nodes.resultText.textContent, received);
   assert.equal(app.nodes.result.dataset.state, 'good');
-  app.advance(25000);
+  app.advance(40000);
   assert.equal(app.nodes.resultText.textContent, received);
 });
 
@@ -161,8 +162,9 @@ test('unavailable feedback leaves a QoS 0 send explicitly unconfirmed', () => {
   assertNoBrokerAcknowledgment(app);
   assert.notEqual(app.nodes.result.dataset.state, 'good');
   assert.match(app.nodes.resultText.textContent, /unconfirmed|cannot.*confirm|not confirmed|cannot.*verif|unavailable/i);
+  assert.match(app.nodes.resultText.textContent, /30 seconds for the PC to wake/i);
   const sent = app.nodes.resultText.textContent;
-  app.advance(25000);
+  app.advance(40000);
   assert.equal(app.nodes.resultText.textContent, sent);
   assert.equal(app.nodes.wake.disabled, false);
   assert.equal(connection.publishes.length, 1);
@@ -178,7 +180,7 @@ test('partial subscription grants keep device status and wake feedback independe
     connection.publishes[0].callback(null);
     assertNoBrokerAcknowledgment(app);
     if (feedback) {
-      assert.match(app.nodes.resultText.textContent, /waiting.*ESP32/i);
+      assert.match(app.nodes.hint.textContent, /waiting.*ESP32/i);
       app.message(connection, 'result', deviceResult);
       assert.equal(app.nodes.result.dataset.state, 'good');
     } else {
@@ -242,7 +244,7 @@ test('publish failure stays a failure after the feedback deadline', () => {
   assert.equal(app.nodes.result.dataset.state, 'bad');
   assert.match(app.nodes.resultText.textContent, /socket write failed/);
   const failure = app.nodes.resultText.textContent;
-  app.advance(25000);
+  app.advance(40000);
   assert.equal(app.nodes.resultText.textContent, failure);
   assert.equal(connection.publishes.length, 1);
 });
@@ -251,7 +253,9 @@ test('feedback timeout cannot be overwritten by a late callback or trigger anoth
   const app = browserClient();
   const connection = app.connect();
   app.wake();
-  app.advance(25000);
+  app.advance(39999);
+  assert.equal(app.nodes.wake.disabled, true);
+  app.advance(1);
   assert.notEqual(app.nodes.result.dataset.state, 'good');
   assert.match(app.nodes.resultText.textContent, /no.*ESP32|unconfirmed|not confirmed|timed out/i);
   const timeout = app.nodes.resultText.textContent;

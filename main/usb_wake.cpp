@@ -430,7 +430,7 @@ void pollUsbWake(uint32_t now) {
                 stage.store(Stage::Settle);
                 stageSince = now;
             } else if (elapsed(now, stageSince, USB_RESUME_TIMEOUT_MS)) {
-                finish(false, "resume_timeout", "Remote wake was requested, but USB did not resume within 15 seconds.");
+                finish(false, "resume_timeout", "Remote wake was requested, but USB did not resume within 30 seconds.");
             }
             return;
         case Stage::Settle:
@@ -475,8 +475,10 @@ void pollUsbWake(uint32_t now) {
                     finish(false, "key_transfer_failed", "Key-down was not confirmed; an all-keys-up report was delivered.");
                 } else {
                     finish(true, "key_sent", remoteWakeRequested
-                        ? "USB resumed; key-down and key-up transfers completed. PC readiness is not confirmed."
-                        : "Key-down and key-up transfers completed. PC readiness is not confirmed.");
+                        ? "USB resumed. Key-down and key-up transfers completed. "
+                          "Wait 30 seconds from the wake command before checking whether the PC is awake."
+                        : "Key-down and key-up transfers completed. "
+                          "Wait 30 seconds from the wake command before checking whether the PC is awake.");
                 }
             } else if (elapsed(now, stageSince, USB_REPORT_TIMEOUT_MS)) {
                 finish(false, "release_pending", "Key release is pending until USB is ready. Further key presses are blocked.");

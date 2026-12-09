@@ -313,7 +313,7 @@ esp_err_t postWake(httpd_req_t* request) {
         return sendMessage(request, std::strcmp(error.code, "cooldown") == 0 ? 429 : 409,
                            error.message, error.code);
     }
-    return sendMessage(request, 202, "Wake command queued. Check the USB result below.", "accepted");
+    return sendMessage(request, 202, "Wake command queued. Allow up to 30 seconds for the PC to wake.", "accepted");
 }
 
 esp_err_t postReboot(httpd_req_t* request) {

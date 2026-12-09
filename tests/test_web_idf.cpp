@@ -88,7 +88,7 @@ std::string lastWakeText() { return "No wake command has been sent."; }
 bool enqueueWake(bool fromMqtt, WakeResult& error) {
     CHECK(!fromMqtt);
     if (!queueAccepts) {
-        setWakeResult(error, false, "cooldown", "Wait 15 seconds.");
+        setWakeResult(error, false, "cooldown", "Wait 30 seconds.");
         return false;
     }
     ++queued;
@@ -193,6 +193,7 @@ int main() {
     auto wake = request("/api/wake", HTTP_POST, "{}");
     dispatch(wake);
     CHECK(wake.status == "202 Accepted");
+    CHECK(wake.response.find("Allow up to 30 seconds for the PC to wake") != std::string::npos);
     CHECK(queued == 1);
     queueAccepts = false;
     wake = request("/api/wake", HTTP_POST, "{}");
