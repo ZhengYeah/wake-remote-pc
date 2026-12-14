@@ -22,9 +22,16 @@ struct WakeRequest {
 
 void setWakeResult(WakeResult& result, bool ok, const char* code, const char* message);
 
+constexpr size_t kMaxEapCredentialBytes = 127;
+constexpr size_t kMaxWifiCaBytes = 4096;
+
 struct Config {
     std::string wifiSsid;
     std::string wifiPassword;
+    bool wifiEnterprise = false;
+    std::string wifiUsername;
+    std::string wifiCa;        // Trust anchor carried forward from schema 2.
+    std::string wifiServerPin; // SHA-256 learned by the station on first connection.
     std::string apPassword;
     std::string mqttHost;
     std::string mqttUsername;

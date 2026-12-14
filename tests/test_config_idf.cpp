@@ -1,4 +1,5 @@
 #include "config_store.h"
+#include "mbedtls/x509_crt.h"
 #include "nvs.h"
 
 #include <cstdlib>
@@ -85,6 +86,7 @@ void testStorageInitAndSchemaMigration() {
     CHECK(wakepc::loadConfig(loaded, error));
     CHECK(error.empty());
     CHECK(loaded.apPassword.empty());
+    CHECK(!loaded.wifiEnterprise && loaded.wifiUsername.empty() && loaded.wifiCa.empty());
     CHECK(loaded.wifiPassword == "home-password");
     CHECK(loaded.mqttPassword == "broker-password");
     auto update = updateDocument(loaded);
@@ -132,6 +134,8 @@ void testSecretPrivacyAndRoundtrip() {
 void testCredentialUpdateRules() {
     const auto original = configured();
     auto update = updateDocument(original);
+    cJSON_DeleteItemFromObjectCaseSensitive(update.get(), "wifiEnterprise");
+    cJSON_DeleteItemFromObjectCaseSensitive(update.get(), "wifiUsername");
     wakepc::Config output;
     std::string error;
     CHECK(wakepc::parseConfigUpdate(update.get(), original, output, error));
@@ -156,6 +160,136 @@ void testCredentialUpdateRules() {
     CHECK(wakepc::parseConfigUpdate(update.get(), original, output, error));
     CHECK(output.apPassword == "replacement-password");
     CHECK(original.apPassword == "device-password");
+}
+
+void testEnterpriseCredentials() {
+    const auto personal = configured();
+    auto update = updateDocument(personal);
+    replace(update.get(), "wifiEnterprise", cJSON_CreateBool(true));
+    replace(update.get(), "wifiUsername", cJSON_CreateString("alice@example.com"));
+    wakepc::Config enterprise;
+    std::string error;
+    CHECK(!wakepc::parseConfigUpdate(update.get(), personal, enterprise, error));
+    replace(update.get(), "wifiPassword", cJSON_CreateString("eap"));
+    CHECK(wakepc::parseConfigUpdate(update.get(), personal, enterprise, error));
+    CHECK(enterprise.wifiEnterprise && enterprise.wifiUsername == "alice@example.com");
+    CHECK(enterprise.wifiPassword == "eap" && enterprise.wifiCa.empty() && enterprise.wifiServerPin.empty());
+    CHECK(wakepc::saveConfig(enterprise));
+    CHECK(fake_nvs::values["config"].find("\"schema\":3") != std::string::npos);
+    CHECK(fake_nvs::values["config"].find("\"wifiCa\"") == std::string::npos);
+    wakepc::Config output;
+    CHECK(wakepc::loadConfig(output, error));
+    CHECK(fingerprint(output) == fingerprint(enterprise));
+
+    update = updateDocument(enterprise);
+    replace(update.get(), "forgetWifiServer", cJSON_CreateBool(true));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiPassword", cJSON_CreateString("fresh"));
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error)); // Pin can still be learning.
+    enterprise.wifiServerPin = std::string(64, 'a');
+    CHECK(wakepc::saveConfig(enterprise));
+    CHECK(wakepc::loadConfig(output, error));
+    CHECK(fingerprint(output) == fingerprint(enterprise));
+
+    update = updateDocument(enterprise);
+    CHECK(cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(update.get(), "wifiCaSet")));
+    CHECK(!cJSON_HasObjectItem(update.get(), "wifiServerPin"));
+    CHECK(serialize(update.get()).find(enterprise.wifiPassword) == std::string::npos);
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    CHECK(fingerprint(output) == fingerprint(enterprise));
+    replace(update.get(), "wifiCa", cJSON_CreateString("certificate"));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiCa", cJSON_CreateString(""));
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiServerPin", cJSON_CreateString(""));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    cJSON_DeleteItemFromObjectCaseSensitive(update.get(), "wifiServerPin");
+    replace(update.get(), "clearWifiPassword", cJSON_CreateBool(true));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "clearWifiPassword", cJSON_CreateBool(false));
+    replace(update.get(), "wifiUsername", cJSON_CreateString("bob@example.com"));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiPassword", cJSON_CreateString(std::string(127, 'p').c_str()));
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    CHECK(output.wifiServerPin == enterprise.wifiServerPin && output.wifiPassword.size() == 127);
+    replace(update.get(), "forgetWifiServer", cJSON_CreateString("true"));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "forgetWifiServer", cJSON_CreateBool(true));
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    CHECK(output.wifiServerPin.empty() && output.wifiCa.empty());
+    replace(update.get(), "wifiSsid", cJSON_CreateString("Office"));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "forgetWifiServer", cJSON_CreateBool(false));
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    CHECK(output.wifiServerPin.empty() && output.wifiCa.empty());
+    replace(update.get(), "wifiPassword", cJSON_CreateString(""));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiPassword", cJSON_CreateString(std::string(128, 'p').c_str()));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiPassword", cJSON_CreateString("new"));
+    replace(update.get(), "wifiUsername", cJSON_CreateString(std::string(128, 'u').c_str()));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+
+    update = updateDocument(enterprise);
+    replace(update.get(), "wifiEnterprise", cJSON_CreateBool(false));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    replace(update.get(), "wifiPassword", cJSON_CreateString("home-key"));
+    CHECK(wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+    CHECK(!output.wifiEnterprise && output.wifiUsername.empty() && output.wifiCa.empty());
+    CHECK(output.wifiServerPin.empty() && output.wifiPassword == "home-key");
+    replace(update.get(), "forgetWifiServer", cJSON_CreateBool(true));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), enterprise, output, error));
+}
+
+void testEnterpriseStorageCompatibility() {
+    // Simulate an existing schema-2 installation secured with an explicit CA.
+    auto legacy = configured();
+    legacy.wifiEnterprise = true;
+    legacy.wifiUsername = "alice";
+    legacy.wifiCa = "-----BEGIN CERTIFICATE-----\nYWJjZA==\n-----END CERTIFICATE-----\n";
+    CHECK(wakepc::saveConfig(legacy));
+    CHECK(fake_nvs::values["config"].find("\"schema\":2") != std::string::npos);
+    wakepc::Config output;
+    std::string error;
+    CHECK(wakepc::loadConfig(output, error));
+    CHECK(fingerprint(output) == fingerprint(legacy));
+    auto update = updateDocument(legacy);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(update.get(), "wifiCaSet")));
+    CHECK(!cJSON_HasObjectItem(update.get(), "wifiCa"));
+    CHECK(wakepc::parseConfigUpdate(update.get(), legacy, output, error));
+    CHECK(output.wifiCa == legacy.wifiCa && output.wifiServerPin.empty());
+    replace(update.get(), "wifiPassword", cJSON_CreateString("replacement"));
+    replace(update.get(), "forgetWifiServer", cJSON_CreateBool(true));
+    CHECK(!wakepc::parseConfigUpdate(update.get(), legacy, output, error));
+    replace(update.get(), "forgetWifiServer", cJSON_CreateBool(false));
+    replace(update.get(), "wifiSsid", cJSON_CreateString("Other office"));
+    CHECK(wakepc::parseConfigUpdate(update.get(), legacy, output, error));
+    CHECK(output.wifiCa.empty() && output.wifiServerPin.empty());
+    replace(update.get(), "wifiEnterprise", cJSON_CreateBool(false));
+    CHECK(wakepc::parseConfigUpdate(update.get(), legacy, output, error));
+    CHECK(output.wifiCa.empty() && output.wifiServerPin.empty());
+
+    fake_x509::parseResult = 1;
+    CHECK(!wakepc::loadConfig(output, error));
+    fake_x509::parseResult = 0;
+    fake_x509::ca = 0;
+    CHECK(!wakepc::loadConfig(output, error));
+    fake_x509::ca = 1;
+
+    JsonPtr stored(wakepc::configToJson(legacy, true), cJSON_Delete);
+    replace(stored.get(), "schema", cJSON_CreateNumber(2));
+    replace(stored.get(), "wifiCa", cJSON_CreateString(""));
+    saveDocument(stored.get());
+    CHECK(!wakepc::loadConfig(output, error)); // A corrupt old CA cannot become an unpinned profile.
+    replace(stored.get(), "schema", cJSON_CreateNumber(3));
+    cJSON_DeleteItemFromObjectCaseSensitive(stored.get(), "wifiCa");
+    saveDocument(stored.get());
+    CHECK(!wakepc::loadConfig(output, error)); // Only an explicitly empty pin starts learning.
+    for (const auto& pin : {std::string(63, '0'), std::string(65, '0'), std::string(64, 'A')}) {
+        replace(stored.get(), "wifiServerPin", cJSON_CreateString(pin.c_str()));
+        saveDocument(stored.get());
+        CHECK(!wakepc::loadConfig(output, error));
+    }
 }
 
 void testInvalidValuesDoNotPartlyReplaceConfig() {
@@ -250,6 +384,8 @@ int main() {
     testStorageInitAndSchemaMigration();
     testSecretPrivacyAndRoundtrip();
     testCredentialUpdateRules();
+    testEnterpriseCredentials();
+    testEnterpriseStorageCompatibility();
     testInvalidValuesDoNotPartlyReplaceConfig();
     testStrictJsonBoundaries();
     testMalformedPersistenceAndWriteFailure();

@@ -15,6 +15,7 @@ struct WifiNetwork {
     char ssid[33] = {};
     int32_t rssi = 0;
     bool open = false;
+    bool enterprise = false;
 };
 
 struct WifiScanSnapshot {

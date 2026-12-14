@@ -14,6 +14,7 @@
 #include "runtime.h"
 #include "settings.h"
 #include "usb_wake.h"
+#include "wifi_trust.h"
 
 extern const uint8_t portalStart[] asm("_binary_index_html_start");
 extern const uint8_t portalEnd[] asm("_binary_index_html_end");
@@ -190,6 +191,9 @@ esp_err_t getStatus(httpd_req_t* request) {
     JsonObject object;
     object.text("deviceId", appDeviceId());
     object.boolean("wifiConnected", wifiConnected());
+    const WifiServerTrust trust = wifiServerTrust();
+    object.boolean("wifiServerSaved", trust.saved);
+    object.boolean("wifiServerChanged", trust.changed);
     object.text("ip", stationIp());
     object.boolean("apActive", apActive());
     object.text("apSsid", CONFIG_AP_SSID);
@@ -250,6 +254,7 @@ esp_err_t sendWifiScan(httpd_req_t* request) {
         entry.text("ssid", scan.networks[i].ssid);
         entry.number("rssi", scan.networks[i].rssi);
         entry.boolean("open", scan.networks[i].open);
+        entry.boolean("enterprise", scan.networks[i].enterprise);
         cJSON* value = entry.release();
         if (!value || !cJSON_AddItemToArray(networks.get(), value)) {
             cJSON_Delete(value);
@@ -275,13 +280,17 @@ esp_err_t postConfig(httpd_req_t* request) {
         sendMessage(request, 415, "Send configuration as application/json.");
         return ESP_FAIL;
     }
-    std::string body, error;
-    if (!readBody(request, body, true)) return ESP_FAIL;
-    JsonPtr document(parseBoundedJson(body.data(), body.size(), error), cJSON_Delete);
-    if (!document) return sendMessage(request, 400, error.c_str());
     Config candidate;
-    if (!parseConfigUpdate(document.get(), appConfig(), candidate, error)) {
-        return sendMessage(request, 400, error.c_str());
+    bool forgetServer = false;
+    {
+        // Release the request buffers before serializing the updated settings for NVS.
+        std::string body, error;
+        if (!readBody(request, body, true)) return ESP_FAIL;
+        JsonPtr document(parseBoundedJson(body.data(), body.size(), error), cJSON_Delete);
+        if (!document || !parseConfigUpdate(document.get(), appConfig(), candidate, error)) {
+            return sendMessage(request, 400, error.c_str());
+        }
+        forgetServer = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(document.get(), "forgetWifiServer"));
     }
     // Factory reset can be requested on another task while HTTP reads a body.
     if (restartScheduled()) return sendMessage(request, 409, "The device is restarting.", "restarting");
@@ -290,6 +299,12 @@ esp_err_t postConfig(httpd_req_t* request) {
     if (!beginSettingsChange()) {
         return sendMessage(request, 409,
             "Wait for the current USB key sequence or settings operation to finish, then try again.", "busy");
+    }
+    // The first connection can establish trust after the immutable boot config
+    // was loaded. Carry that fingerprint into unrelated edits on the same SSID.
+    if (!forgetServer && candidate.wifiEnterprise && candidate.wifiSsid == appConfig().wifiSsid &&
+        candidate.wifiCa.empty() && candidate.wifiServerPin.empty()) {
+        candidate.wifiServerPin = wifiServerTrust().fingerprint;
     }
     if (!appStorageReady() || !saveConfig(candidate)) {
         endSettingsChange();

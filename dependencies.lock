@@ -43,6 +43,6 @@ direct_dependencies:
 - espressif/esp_tinyusb
 - espressif/tinyusb
 - idf
-manifest_hash: 90307958f75e35604222725b5b374653ea90e9ac535e66047e88dd9eb89a503b
+manifest_hash: e7fc44a8e170bc66ce556b251375f5e0d5df376746dd050921536f118a0e00b0
 target: esp32s3
 version: 2.0.0

@@ -42,12 +42,15 @@ Plug the ESP32 into a USB port on your PC.
 
 1. On a new device (remote phone), join **ESP32_Config**, initially open, and open
    **http://192.168.4.1/**.
-2. Choose a home **2.4 GHz Wi-Fi** network and enter its password.
-3. Set an **setup Wi-Fi password** to protect ESP32_Config.
+2. Choose a **2.4 GHz Wi-Fi** network or enter its name manually. For a personal
+   network, enter the network password.
+   Selecting an enterprise network from the scan opens the **Enterprise Wi-Fi** section automatically,
+   where you can enter the username and password.
+3. Set a **setup Wi-Fi password** to protect ESP32_Config.
 4. Enter MQTT settings. Use the broker hostname
    and TLS TCP port (usually 8883), and paste its trusted root CA PEM certificate.
 5. Select **Save & restart**. Rejoin ESP32_Config using the setup password, or
-   visit the board's home-network IP.
+   visit the board's IP on the selected network.
 
 ESP32_Config **remains available** after the station connects.
 You can rejoin it to change settings or check status,

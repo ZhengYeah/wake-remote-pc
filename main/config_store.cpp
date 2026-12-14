@@ -7,6 +7,7 @@
 #include <mutex>
 #include <utility>
 #include "esp_random.h"
+#include "mbedtls/x509_crt.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "settings.h"
@@ -70,7 +71,32 @@ bool readPublicFields(const cJSON* object, Config& config, std::string& error) {
         return false;
     }
     config.mqttTls = cJSON_IsTrue(field(object, "mqttTls"));
+    const cJSON* enterprise = field(object, "wifiEnterprise");
+    if (enterprise && !cJSON_IsBool(enterprise)) {
+        error = "wifiEnterprise must be true or false.";
+        return false;
+    }
+    config.wifiEnterprise = cJSON_IsTrue(enterprise);
+    if (config.wifiEnterprise) {
+        if (!readString(object, "wifiUsername", config.wifiUsername, kMaxEapCredentialBytes, error)) return false;
+    } else {
+        config.wifiUsername.clear();
+    }
     return true;
+}
+
+std::string validateStoredConfig(const Config& config) {
+    std::string error = validateConfig(config);
+    if (!error.empty() || config.wifiCa.empty()) return error;
+    mbedtls_x509_crt chain;
+    mbedtls_x509_crt_init(&chain);
+    bool valid = mbedtls_x509_crt_parse(&chain,
+        reinterpret_cast<const unsigned char*>(config.wifiCa.c_str()), config.wifiCa.size() + 1) == 0;
+    for (const mbedtls_x509_crt* cert = &chain; valid && cert; cert = cert->next) {
+        valid = mbedtls_x509_crt_get_ca_istrue(cert) == 1;
+    }
+    mbedtls_x509_crt_free(&chain);
+    return valid ? "" : "The saved enterprise Wi-Fi CA certificate is invalid.";
 }
 
 // cJSON represents strings as C strings. Reject a decoded U+0000 before parsing
@@ -179,6 +205,10 @@ cJSON* configToJson(const Config& config, bool includeSecrets) {
         ok &= cJSON_AddStringToObject(object.get(), name, value.c_str()) != nullptr;
     };
     text("wifiSsid", config.wifiSsid);
+    if (config.wifiEnterprise || !includeSecrets) {
+        ok &= cJSON_AddBoolToObject(object.get(), "wifiEnterprise", config.wifiEnterprise) != nullptr;
+        text("wifiUsername", config.wifiUsername);
+    }
     text("mqttHost", config.mqttHost);
     text("mqttUsername", config.mqttUsername);
     text("mqttCa", config.mqttCa);
@@ -188,10 +218,15 @@ cJSON* configToJson(const Config& config, bool includeSecrets) {
     ok &= cJSON_AddNumberToObject(object.get(), "keyHoldMs", config.keyHoldMs) != nullptr;
     ok &= cJSON_AddBoolToObject(object.get(), "mqttTls", config.mqttTls) != nullptr;
     if (includeSecrets) {
+        if (config.wifiEnterprise) {
+            if (config.wifiCa.empty()) text("wifiServerPin", config.wifiServerPin);
+            else text("wifiCa", config.wifiCa);
+        }
         text("wifiPassword", config.wifiPassword);
         text("apPassword", config.apPassword);
         text("mqttPassword", config.mqttPassword);
     } else {
+        ok &= cJSON_AddBoolToObject(object.get(), "wifiCaSet", !config.wifiCa.empty()) != nullptr;
         ok &= cJSON_AddBoolToObject(object.get(), "wifiPasswordSet", !config.wifiPassword.empty()) != nullptr;
         ok &= cJSON_AddBoolToObject(object.get(), "apPasswordSet", !config.apPassword.empty()) != nullptr;
         ok &= cJSON_AddBoolToObject(object.get(), "mqttPasswordSet", !config.mqttPassword.empty()) != nullptr;
@@ -247,35 +282,54 @@ bool loadConfig(Config& config, std::string& error) {
     JsonPtr document(parseBoundedJson(stored.data(), stored.size(), error), cJSON_Delete);
     if (!document) return false;
     const cJSON* schema = field(document.get(), "schema");
-    if (!cJSON_IsNumber(schema) || schema->valuedouble != 1) {
+    if (!cJSON_IsNumber(schema) || (schema->valuedouble != 1 && schema->valuedouble != 2 && schema->valuedouble != 3)) {
         error = "Saved configuration is from an unsupported schema; setup is available.";
         return false;
     }
     Config candidate;
-    if (!readPublicFields(document.get(), candidate, error) ||
-        !readString(document.get(), "wifiPassword", candidate.wifiPassword, 64, error) ||
+    if (!readPublicFields(document.get(), candidate, error)) return false;
+    if (candidate.wifiEnterprise != (schema->valueint != 1)) {
+        error = "Saved Wi-Fi mode does not match the configuration schema.";
+        return false;
+    }
+    if (schema->valueint == 2) {
+        if (!readString(document.get(), "wifiCa", candidate.wifiCa, kMaxWifiCaBytes, error)) return false;
+        if (candidate.wifiCa.empty() || field(document.get(), "wifiServerPin")) {
+            error = "Saved enterprise Wi-Fi CA settings are invalid.";
+            return false;
+        }
+    } else if (schema->valueint == 3) {
+        if (!readString(document.get(), "wifiServerPin", candidate.wifiServerPin, 64, error)) return false;
+        if (field(document.get(), "wifiCa")) {
+            error = "Saved enterprise Wi-Fi fingerprint settings are invalid.";
+            return false;
+        }
+    }
+    if (!readString(document.get(), "wifiPassword", candidate.wifiPassword,
+                    candidate.wifiEnterprise ? kMaxEapCredentialBytes : 64, error) ||
         !readString(document.get(), "mqttPassword", candidate.mqttPassword, 256, error)) return false;
     // Existing schema-1 Arduino records may precede the AP password field.
     if (field(document.get(), "apPassword") &&
         !readString(document.get(), "apPassword", candidate.apPassword, 63, error)) return false;
-    error = validateConfig(candidate);
+    error = validateStoredConfig(candidate);
     if (!error.empty()) return false;
     config = std::move(candidate);
     return true;
 }
 
 bool saveConfig(const Config& config) {
-    if (!validateConfig(config).empty()) return false;
+    if (!validateStoredConfig(config).empty()) return false;
     JsonPtr document(configToJson(config, true), cJSON_Delete);
-    if (!document || !cJSON_AddNumberToObject(document.get(), "schema", 1)) return false;
+    // Older firmware must never use an enterprise account password as a PSK.
+    const int enterpriseSchema = config.wifiCa.empty() ? 3 : 2;
+    if (!document || !cJSON_AddNumberToObject(document.get(), "schema", config.wifiEnterprise ? enterpriseSchema : 1)) return false;
     std::unique_ptr<char, decltype(&cJSON_free)> text(cJSON_PrintUnformatted(document.get()), cJSON_free);
     if (!text) return false;
     const size_t length = std::strlen(text.get());
     if (length > MAX_CONFIG_BODY_BYTES) return false;
     std::lock_guard<std::mutex> lock(storageMutex);
     if (!storageReady.load() || resetRequested) return false;
-    // One blob preserves Arduino schema-1 compatibility and avoids mismatched
-    // credential fields if power disappears during the update.
+    // One blob avoids mismatched credential fields if power disappears during an update.
     return nvs_set_blob(storageHandle, "config", text.get(), length) == ESP_OK &&
            nvs_commit(storageHandle) == ESP_OK;
 }
@@ -296,7 +350,7 @@ bool parseConfigUpdate(const cJSON* object, const Config& previous,
     Config candidate = previous;
     if (!readPublicFields(object, candidate, error)) return false;
     std::string wifiPassword, apPassword, mqttPassword;
-    if (!readString(object, "wifiPassword", wifiPassword, 64, error) ||
+    if (!readString(object, "wifiPassword", wifiPassword, candidate.wifiEnterprise ? kMaxEapCredentialBytes : 64, error) ||
         !readString(object, "mqttPassword", mqttPassword, 256, error)) return false;
     if (field(object, "apPassword") &&
         !readString(object, "apPassword", apPassword, 63, error)) return false;
@@ -312,7 +366,43 @@ bool parseConfigUpdate(const cJSON* object, const Config& previous,
         error = "Choose either a new password or the clear-password option.";
         return false;
     }
-    if (candidate.wifiSsid != previous.wifiSsid && wifiPassword.empty() && !clearWifi) {
+    const bool sameNetwork = candidate.wifiSsid == previous.wifiSsid &&
+                             candidate.wifiEnterprise == previous.wifiEnterprise;
+    const cJSON* ca = field(object, "wifiCa");
+    if (ca && (!cJSON_IsString(ca) || !ca->valuestring || ca->valuestring[0])) {
+        error = "Wi-Fi certificate uploads are unsupported.";
+        return false;
+    }
+    if (field(object, "wifiServerPin")) {
+        error = "The device learns the enterprise Wi-Fi server fingerprint during connection.";
+        return false;
+    }
+    const cJSON* forgetServer = field(object, "forgetWifiServer");
+    if (forgetServer && !cJSON_IsBool(forgetServer)) {
+        error = "forgetWifiServer must be true or false.";
+        return false;
+    }
+    if (cJSON_IsTrue(forgetServer)) {
+        if (!sameNetwork || !candidate.wifiEnterprise || !previous.wifiCa.empty() || wifiPassword.empty()) {
+            error = "Relearning the server requires the saved fingerprint-based enterprise network and its password.";
+            return false;
+        }
+        candidate.wifiServerPin.clear();
+    }
+    if (!sameNetwork) {
+        candidate.wifiCa.clear();
+        candidate.wifiServerPin.clear();
+    }
+    if (candidate.wifiEnterprise) {
+        if (clearWifi) {
+            error = "Enterprise Wi-Fi requires an account password.";
+            return false;
+        }
+        if (wifiPassword.empty() && (!sameNetwork || candidate.wifiUsername != previous.wifiUsername)) {
+            error = "Enter your enterprise Wi-Fi password for the selected network and username.";
+            return false;
+        }
+    } else if (!sameNetwork && wifiPassword.empty() && !clearWifi) {
         error = "For a different Wi-Fi network, enter its password or explicitly select an open network.";
         return false;
     }
@@ -325,7 +415,7 @@ bool parseConfigUpdate(const cJSON* object, const Config& previous,
         error = "Set a device Wi-Fi password to protect ESP32_Config (8 to 63 printable ASCII characters).";
         return false;
     }
-    error = validateConfig(candidate);
+    error = validateStoredConfig(candidate);
     if (!error.empty()) return false;
     output = std::move(candidate);
     return true;

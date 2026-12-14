@@ -1,6 +1,7 @@
 #include "web_server.h"
 #include "config_store.h"
 #include "network.h"
+#include "wifi_trust.h"
 #include "usb_wake.h"
 #include "esp_http_server.h"
 #include "nvs.h"
@@ -10,11 +11,11 @@
 #include <memory>
 #include <string>
 
-asm(".pushsection .rodata\n"
+asm(".section .rodata\n"
     ".global _binary_index_html_start\n_binary_index_html_start:\n"
     ".asciz \"<html>test portal</html>\"\n"
     ".global _binary_index_html_end\n_binary_index_html_end:\n"
-    ".popsection\n");
+    ".text\n");
 
 namespace {
 unsigned checks = 0;
@@ -28,6 +29,7 @@ void check(bool condition, const char* expression, int line) {
 #define CHECK(expression) check((expression), #expression, __LINE__)
 using JsonPtr = std::unique_ptr<cJSON, decltype(&cJSON_Delete)>;
 wakepc::Config configuration;
+wakepc::WifiServerTrust serverTrust;
 bool restarting = false;
 bool settingsChanging = false;
 bool settingsChangeBlocked = false;
@@ -95,9 +97,16 @@ bool enqueueWake(bool fromMqtt, WakeResult& error) {
     return true;
 }
 bool wifiConnected() { return true; }
+WifiServerTrust wifiServerTrust() { return serverTrust; }
 bool apActive() { return true; }
 std::string stationIp() { return "192.168.1.23"; }
-WifiScanSnapshot wifiScanSnapshot() { return {}; }
+WifiScanSnapshot wifiScanSnapshot() {
+    WifiScanSnapshot scan;
+    scan.state = WifiScanState::Complete;
+    scan.networks[0] = {"Office", -50, false, true};
+    scan.count = 1;
+    return scan;
+}
 bool requestWifiScan() { return true; }
 bool mqttConnected() { return true; }
 const char* mqttStateText() { return "Connected"; }
@@ -145,6 +154,13 @@ int main() {
     JsonPtr configJson(cJSON_Parse(get.response.c_str()), cJSON_Delete);
     CHECK(configJson != nullptr);
     CHECK(cJSON_IsString(cJSON_GetObjectItemCaseSensitive(configJson.get(), "csrfToken")));
+
+    auto scan = request("/api/wifi/scan");
+    dispatch(scan);
+    JsonPtr scanJson(cJSON_Parse(scan.response.c_str()), cJSON_Delete);
+    const cJSON* office = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(scanJson.get(), "networks"), 0);
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(office, "enterprise")));
+    CHECK(cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(office, "open")));
 
     auto status = request("/api/status");
     dispatch(status);
@@ -229,6 +245,36 @@ int main() {
     dispatch(whileRebooting);
     CHECK(whileRebooting.status == "409 Conflict");
     CHECK(queued == 1);
+
+    // A pin learned since boot must survive a portal save of unrelated settings.
+    restarting = false;
+    settingsChanging = false;
+    configuration.wifiEnterprise = true;
+    configuration.wifiUsername = "alice";
+    serverTrust = {std::string(64, 'a'), true, true};
+    status = request("/api/status");
+    dispatch(status);
+    statusJson.reset(cJSON_Parse(status.response.c_str()));
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(statusJson.get(), "wifiServerSaved")));
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(statusJson.get(), "wifiServerChanged")));
+    CHECK(status.response.find(serverTrust.fingerprint) == std::string::npos);
+    save = request("/api/config", HTTP_POST, updateBody());
+    dispatch(save);
+    CHECK(save.status == "202 Accepted");
+    CHECK(wakepc::loadConfig(loaded, error));
+    CHECK(loaded.wifiServerPin == serverTrust.fingerprint);
+
+    restarting = false;
+    settingsChanging = false;
+    JsonPtr forget(cJSON_Parse(updateBody().c_str()), cJSON_Delete);
+    cJSON_AddBoolToObject(forget.get(), "forgetWifiServer", true);
+    cJSON_ReplaceItemInObjectCaseSensitive(forget.get(), "wifiPassword", cJSON_CreateString("fresh-password"));
+    std::unique_ptr<char, decltype(&cJSON_free)> body(cJSON_PrintUnformatted(forget.get()), cJSON_free);
+    save = request("/api/config", HTTP_POST, body.get());
+    dispatch(save);
+    CHECK(save.status == "202 Accepted");
+    CHECK(wakepc::loadConfig(loaded, error));
+    CHECK(loaded.wifiServerPin.empty());
 
     // Factory reset wins even if a previously started save finishes its body.
     restarting = false;

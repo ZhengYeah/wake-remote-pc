@@ -13,6 +13,13 @@
     .layout{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:23px;align-items:start}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}.section{padding:26px 28px;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0}.section-title{display:flex;gap:12px;align-items:center;margin-bottom:20px}.number{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:9px;background:var(--soft);color:var(--teal);font-weight:700;font-size:12px}h2{font-size:17px;line-height:1.4;margin:0;font-weight:700;letter-spacing:-.015em}.subtitle{color:var(--muted);font-size:12px;margin:3px 0 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:17px 18px}.full{grid-column:1/-1}.field label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}.optional{font-size:11px;color:var(--muted);font-weight:450;margin-left:4px}input:not([type=checkbox]),textarea,select{display:block;width:100%;min-width:0;border:1px solid #cbd9d6;border-radius:8px;background:white;color:var(--ink);padding:10px 11px;outline:none;transition:border-color .15s,box-shadow .15s}input:focus,textarea:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px #087b7214}input:disabled,textarea:disabled,select:disabled{background:#f3f6f5;color:#7b8d8b}input::placeholder,textarea::placeholder{color:#8d9c9a;font-size:13px}textarea{resize:vertical;min-height:136px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}.hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5}.check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--muted);margin:9px 0 0}.check input{margin:3px 0 0;width:15px;height:15px;accent-color:var(--teal);flex:none}.check label{font-weight:450!important;margin:0!important;font-size:12px!important}.tls{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f8faf9;margin:1px 0 0}.tls .check{margin:0}.tls label{color:var(--ink)}.tls .hint{margin:4px 0 0 24px}.port-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:18px}fieldset{border:0;padding:0;margin:0;min-width:0}.actions{padding:21px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}.actions p{margin:0;font-size:12px;color:var(--muted);max-width:260px}.primary,.secondary,.text-button{border-radius:9px;padding:11px 17px;font-size:13px;font-weight:650;line-height:1.4}.primary{background:var(--teal);color:white;border:1px solid var(--teal);white-space:nowrap}.primary:hover:not(:disabled){background:var(--teal-dark)}.secondary{background:white;color:var(--ink);border:1px solid #cbd9d6}.secondary:hover:not(:disabled){background:#f5f9f7}.text-button{background:none;border:0;padding:0;color:var(--teal)}
     .side{display:grid;gap:18px}.side .card{padding:24px}.side h2{font-size:16px}.side p{font-size:13px;color:var(--muted);margin:10px 0 18px}.wake-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:var(--soft);color:var(--teal);margin-bottom:15px}.wake-icon svg{width:23px;height:23px}.wide{width:100%}.side .last-wake{margin:10px 0 0;font-size:12px;overflow-wrap:anywhere}.details{margin-top:19px;padding-top:16px;border-top:1px solid var(--line);font-size:12px}.detail-row{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.detail-row span:first-child{color:var(--muted)}.detail-row span:last-child{text-align:right;overflow-wrap:anywhere}.side pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f7f5;border:1px solid var(--line);border-radius:10px;margin:13px 0 0;padding:12px;font:11px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;color:#35554e}.side .tiny{font-size:11px;margin:10px 0 0}.help{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--teal)}.help p{font-size:12px;margin:11px 0 0}code{font: .95em ui-monospace,SFMono-Regular,Consolas,monospace}footer{display:flex;justify-content:space-between;gap:16px;font-size:11px;color:var(--muted);padding:22px 2px 0}.notice{border-radius:12px;border:1px solid #bcded4;background:#eaf6f1;color:#245e50;padding:14px 17px;font-size:13px;margin:0 0 20px;white-space:pre-line;overflow-wrap:anywhere}.notice.error{border-color:#e6c3bd;background:#fff3ef;color:#8e3e31}.loading{font-size:13px;color:var(--muted);padding:14px 0}
     .field{min-width:0}.network-picker{display:flex;gap:10px;align-items:stretch}.network-picker select{flex:1;width:0}.network-picker button{flex:none}.hint.error{color:var(--red)}.network-note{margin:0;padding:11px 14px;border-radius:8px;background:var(--soft);color:var(--teal-dark);font-size:13px}
+    .enterprise{min-width:0;border:1px solid var(--line);border-radius:10px;background:#f8faf9}
+    .enterprise summary{padding:12px 14px;font-size:13px}
+    .enterprise summary:hover{color:var(--teal-dark)}
+    .enterprise summary:focus-visible{outline:3px solid #7ccec1;border-radius:9px}
+    .enterprise .check{margin:0 14px 14px;color:var(--ink);font-size:13px}
+    .enterprise .fields{padding:0 14px 14px}
+    .trust-warning{background:#fff6e4;color:var(--amber)}
     @media(max-width:880px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side .card{padding:22px}.wrap{max-width:760px}.actions p{max-width:none}.status{padding:15px}.status strong{font-size:14px}}
     @media(max-width:560px){.wrap{padding:25px 17px}header{display:block;margin-bottom:20px}h1{font-size:28px}header p{font-size:13px}.device{display:inline-block;margin-top:16px}.status-grid{gap:8px}.status{padding:12px 10px;min-height:117px}.status-label{font-size:10px;gap:5px}.status strong{font-size:13px}.status small{font-size:10px}.section{padding:23px 20px}.fields{grid-template-columns:1fr;gap:16px}.port-row{grid-template-columns:minmax(0,1fr) 89px;gap:12px}.side{grid-template-columns:1fr}.actions{padding:20px;display:flex;flex-direction:column-reverse;align-items:stretch;gap:11px}.actions p{text-align:center}.actions button{width:100%}footer{display:block}footer span{display:block;margin-bottom:5px}.field label{font-size:12px}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -26,7 +33,7 @@
     </header>
 
     <section class="status-grid" aria-label="Device connection status" aria-live="polite">
-      <div class="status"><div class="status-label"><span class="dot" id="wifiDot"></span>HOME WI-FI</div><strong id="wifiStatus">Checking…</strong><small id="wifiDetail">Waiting for device</small></div>
+      <div class="status"><div class="status-label"><span class="dot" id="wifiDot"></span>WI-FI</div><strong id="wifiStatus">Checking…</strong><small id="wifiDetail">Waiting for device</small></div>
       <div class="status"><div class="status-label"><span class="dot" id="mqttDot"></span>MQTT</div><strong id="mqttStatus">Checking…</strong><small id="mqttDetail">Waiting for device</small></div>
       <div class="status"><div class="status-label"><span class="dot" id="usbDot"></span>USB KEYBOARD</div><strong id="usbStatus">Checking…</strong><small id="usbDetail">Waiting for device</small></div>
     </section>
@@ -39,12 +46,38 @@
       <form id="configForm" class="card" autocomplete="off">
         <fieldset id="configFields" disabled>
           <section class="section">
-            <div class="section-title"><span class="number">01</span><div><h2>Home Wi-Fi</h2><p class="subtitle">Connect your device to a 2.4 GHz network.</p></div></div>
+            <div class="section-title"><span class="number">01</span><div><h2>Wi-Fi connection</h2><p class="subtitle">Connect your device to a 2.4 GHz network.</p></div></div>
             <div class="fields">
               <div class="field full"><label for="wifiNetworks">Wi-Fi network</label><div class="network-picker"><select id="wifiNetworks" required aria-describedby="wifiScanStatus"><option value="" disabled selected>Choose a network</option><option value="__manual">Enter network manually…</option></select><button type="button" class="secondary" id="scanWifiButton">Scan again</button></div><p class="hint" id="wifiScanStatus" role="status" aria-live="polite">Nearby networks will appear here.</p></div>
               <div class="field full" id="manualWifiField" hidden><label for="wifiSsid">Network name (SSID)</label><input id="wifiSsid" name="wifiSsid" maxlength="32" disabled placeholder="Enter the exact network name" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="wifiSsidHint"><p class="hint" id="wifiSsidHint">For a hidden network or one missing from the list. Names are case-sensitive.</p></div>
               <p class="network-note full" id="wifiOpenNotice" hidden>No password needed. This is an open network.</p>
               <div class="field full" id="wifiPasswordField" hidden><label for="wifiPassword">Network password</label><input id="wifiPassword" name="wifiPassword" type="password" maxlength="64" autocomplete="new-password" placeholder="Enter network password" aria-describedby="wifiPasswordHint"><p class="hint" id="wifiPasswordHint">Enter the password for this network.</p><div class="check" id="clearWifiPasswordField" hidden><input type="checkbox" id="clearWifiPassword"><label for="clearWifiPassword">This network has no password (open network)</label></div></div>
+              <details class="enterprise full" id="enterpriseSetup">
+                <summary>Enterprise Wi-Fi<span id="enterpriseStatus" hidden> · Enabled</span></summary>
+                <div class="check">
+                  <input type="checkbox" id="wifiEnterprise" aria-controls="enterpriseFields">
+                  <label for="wifiEnterprise">Use PEAP with MSCHAPv2</label>
+                </div>
+                <fieldset class="fields" id="enterpriseFields" hidden disabled>
+                  <div class="field">
+                    <label for="wifiUsername">Wi-Fi username</label>
+                    <input id="wifiUsername" name="wifiUsername" maxlength="127" autocomplete="off" autocapitalize="none" spellcheck="false">
+                  </div>
+                  <div class="field">
+                    <label for="enterprisePassword">Wi-Fi password</label>
+                    <input id="enterprisePassword" type="password" maxlength="127" autocomplete="new-password" aria-describedby="enterprisePasswordHint">
+                    <p class="hint" id="enterprisePasswordHint"></p>
+                  </div>
+                </fieldset>
+              </details>
+              <div class="network-note trust-warning full" id="serverChangedNotice" hidden>
+                <strong>Connection blocked.</strong> The Wi-Fi server certificate changed. Confirm the change with IT before forgetting the saved server.
+                <div class="check">
+                  <input type="checkbox" id="forgetWifiServer" disabled>
+                  <label for="forgetWifiServer">Forget the saved Wi-Fi server on restart</label>
+                </div>
+              </div>
+              <p class="network-note trust-warning full" id="enterpriseWarning" role="note" hidden><strong>Use a trusted network.</strong> The device automatically trusts the first authentication server and remembers its certificate after a successful connection. A fake network could compromise your account during setup.</p>
             </div>
           </section>
 
@@ -52,7 +85,7 @@
             <div class="section-title"><span class="number">02</span><div><h2>ESP32 Device Wi-Fi</h2><p class="subtitle">Protect ESP32_Config, the network used to open this page.</p></div></div>
             <div class="fields">
               <div class="field full"><label for="apPassword">Setup Wi-Fi password</label><input id="apPassword" name="apPassword" type="password" minlength="8" maxlength="63" required autocomplete="new-password" placeholder="Choose a setup Wi-Fi password" aria-describedby="apPasswordHint"><p class="hint" id="apPasswordHint">Use 8–63 characters: English letters, numbers, symbols or spaces.</p></div>
-              <p class="hint full">This is separate from your home Wi-Fi password. To return here, join <strong>ESP32_Config</strong> and open <a href="http://192.168.4.1">http://192.168.4.1</a>, even if home Wi-Fi is offline.</p>
+              <p class="hint full">To return here, join <strong>ESP32_Config</strong> with this password and open <a href="http://192.168.4.1">http://192.168.4.1</a>, even if your usual Wi-Fi is offline.</p>
             </div>
           </section>
 
@@ -160,7 +193,7 @@
         $('configFields').disabled = disabled;
         $('wakeButton').disabled = disabled || !usbReady(state.status) || wakeInProgress();
         $('rebootButton').disabled = disabled;
-        $('wifiPassword').disabled = disabled || $('clearWifiPassword').checked;
+        $('wifiPassword').disabled = disabled || $('clearWifiPassword').checked || $('wifiEnterprise').checked;
         $('mqttPassword').disabled = disabled || $('clearMqttPassword').checked;
         $('scanWifiButton').disabled = disabled || state.scanning;
         // Keep the manual option accessible even while scanning or offline.
@@ -170,18 +203,74 @@
         $('wifiNetworks').required = !state.manualWifi;
       }
 
-      function updateWifiPasswordHint() {
+      function savedWifiNetwork() {
+        return $('wifiSsid').value === state.config.wifiSsid &&
+          $('wifiEnterprise').checked === !!state.config.wifiEnterprise;
+      }
+
+      function canKeepEnterprisePassword() {
+        return !$('forgetWifiServer').checked && savedWifiNetwork() && state.config.wifiPasswordSet &&
+          $('wifiUsername').value === state.config.wifiUsername;
+      }
+
+      function updateEnterpriseTrust() {
+        const enterprise = $('wifiEnterprise').checked;
+        const saved = enterprise && savedWifiNetwork();
+        const changed = saved && !state.config.wifiCaSet && !!state.status?.wifiServerChanged;
+        const forget = $('forgetWifiServer');
+        $('serverChangedNotice').hidden = !changed;
+        forget.disabled = !changed;
+        if (!changed) forget.checked = false;
+        const trusted = saved && (state.config.wifiCaSet || state.status?.wifiServerSaved || changed);
+        $('enterpriseWarning').hidden = !enterprise || (!!trusted && !forget.checked);
+        text('enterprisePasswordHint', canKeepEnterprisePassword()
+          ? 'Leave blank to keep your saved password.'
+          : 'Enter the password for this Wi-Fi account.');
+      }
+
+      function enterpriseError(field, message) {
+        $('enterpriseSetup').open = true;
+        notice(message, true);
+        $(field).focus();
+      }
+
+      function updateWifiFields() {
         const open = $('clearWifiPassword').checked;
-        const saved = state.config && state.config.wifiPasswordSet && $('wifiSsid').value === state.config.wifiSsid;
+        const enterprise = $('wifiEnterprise').checked;
+        const saved = savedWifiNetwork() && state.config.wifiPasswordSet;
         $('manualWifiField').hidden = !state.manualWifi;
-        $('clearWifiPasswordField').hidden = !state.manualWifi;
-        $('wifiPasswordField').hidden = !state.manualWifi && (open || !$('wifiSsid').value);
+        $('clearWifiPasswordField').hidden = enterprise || !state.manualWifi;
+        $('wifiPasswordField').hidden = enterprise || (!state.manualWifi && (open || !$('wifiSsid').value));
         $('wifiOpenNotice').hidden = state.manualWifi || !open || !$('wifiSsid').value;
+        $('enterpriseSetup').hidden = open && !state.manualWifi;
+        $('enterpriseStatus').hidden = !enterprise;
+        $('enterpriseFields').disabled = !enterprise;
+        $('enterpriseFields').hidden = !enterprise;
+        updateEnterpriseTrust();
         text('wifiPasswordHint', open
           ? 'No password needed. Any previously saved network password will be removed.'
           : saved ? 'A password is saved. Leave blank to keep it for this network.' : 'Enter the password for this network.');
         $('wifiPassword').placeholder = saved ? 'Saved · leave blank to keep' : 'Enter network password';
         updateButtons();
+      }
+
+      function resetWifiCredentials() {
+        $('wifiPassword').value = '';
+        $('wifiUsername').value = savedWifiNetwork() ? state.config.wifiUsername || '' : '';
+        $('enterprisePassword').value = '';
+      }
+
+      function selectNetwork(ssid, open, enterprise) {
+        const changed = $('wifiSsid').value !== ssid || $('wifiEnterprise').checked !== enterprise ||
+          $('clearWifiPassword').checked !== open;
+        state.manualWifi = false;
+        $('wifiSsid').value = ssid;
+        $('clearWifiPassword').checked = open;
+        $('wifiEnterprise').checked = enterprise;
+        $('enterpriseSetup').open = enterprise;
+        if (changed) resetWifiCredentials();
+        refreshNetworkPicker();
+        updateWifiFields();
       }
 
       function updateMqttPasswordHint() {
@@ -208,7 +297,8 @@
         // A changed security type must be explicitly selected; a rescan must
         // not silently clear a saved password or mark a secured network open.
         const selectedIndex = state.networks.findIndex(network =>
-          network.ssid === ssid && network.open === $('clearWifiPassword').checked);
+          network.ssid === ssid && network.open === $('clearWifiPassword').checked &&
+          !!network.enterprise === $('wifiEnterprise').checked);
         const placeholder = document.createElement('option');
         placeholder.value = '';
         placeholder.disabled = true;
@@ -218,18 +308,20 @@
           const option = document.createElement('option');
           option.value = String(index);
           const signal = network.rssi >= -60 ? 'Strong signal' : network.rssi >= -75 ? 'Fair signal' : 'Weak signal';
-          option.textContent = network.ssid + ' · ' + signal + ' · ' + (network.open ? 'Open' : 'Password required');
+          const security = network.enterprise ? 'Enterprise' : network.open ? 'Open' : 'Password required';
+          option.textContent = network.ssid + ' · ' + signal + ' · ' + security;
           $('wifiNetworks').appendChild(option);
         });
         if (ssid && selectedIndex < 0) {
           const current = document.createElement('option');
           current.value = '__current';
-          current.textContent = ssid + (state.config && ssid === state.config.wifiSsid ? ' · Saved' : ' · Selected');
+          current.textContent = ssid + (savedWifiNetwork() ? ' · Saved' : ' · Selected');
           $('wifiNetworks').appendChild(current);
         }
         const savedSsid = state.config && state.config.wifiSsid;
         if (savedSsid && savedSsid !== ssid && !state.networks.some(network =>
-          network.ssid === savedSsid && network.open === !state.config.wifiPasswordSet)) {
+          network.ssid === savedSsid && network.open === !state.config.wifiPasswordSet &&
+          !!network.enterprise === !!state.config.wifiEnterprise)) {
           const saved = document.createElement('option');
           saved.value = '__saved';
           saved.textContent = savedSsid + ' · Saved';
@@ -314,10 +406,16 @@
 
       function renderStatus(s) {
         state.status = s;
+        updateEnterpriseTrust();
         if (s.deviceId) text('deviceId', 'Device · ' + s.deviceId);
         $('wifiDot').className = 'dot ' + (s.wifiConnected ? 'good' : 'warn');
-        text('wifiStatus', s.wifiConnected ? 'Connected' : 'Not connected');
-        text('wifiDetail', s.wifiConnected ? (s.ip || 'IP address pending') : (s.apActive ? 'Setup Wi-Fi available' : 'Trying saved network'));
+        if (s.wifiServerChanged) {
+          text('wifiStatus', 'Connection blocked');
+          text('wifiDetail', 'Server certificate changed');
+        } else {
+          text('wifiStatus', s.wifiConnected ? 'Connected' : 'Not connected');
+          text('wifiDetail', s.wifiConnected ? (s.ip || 'IP address pending') : (s.apActive ? 'Setup Wi-Fi available' : 'Trying saved network'));
+        }
         const mqttConfigured = !!(state.config && state.config.mqttHost);
         $('mqttDot').className = 'dot' + (s.mqttConnected ? ' good' : mqttConfigured ? ' warn' : '');
         text('mqttStatus', s.mqttConnected ? 'Connected' : mqttConfigured ? 'Not connected' : 'Not configured');
@@ -365,6 +463,7 @@
         } catch (error) {
           if (!state.stopped) {
             state.status = null;
+            updateEnterpriseTrust();
             text('statusError', error.message + ' Status will retry automatically.');
             $('statusError').hidden = false;
             updateButtons();
@@ -382,21 +481,17 @@
           const c = result.config || {};
           state.config = c;
           if (result.deviceId) text('deviceId', 'Device · ' + result.deviceId);
-          ['wifiSsid', 'mqttHost', 'mqttUsername', 'mqttCa', 'topicPrefix'].forEach(id => { $(id).value = c[id] || ''; });
+          ['mqttHost', 'mqttUsername', 'mqttCa', 'topicPrefix'].forEach(id => { $(id).value = c[id] || ''; });
           $('mqttPort').value = c.mqttPort || 8883;
           $('mqttTls').checked = c.mqttTls !== false;
           $('wakeKey').value = c.wakeKey || 'SHIFT';
           $('keyHoldMs').value = c.keyHoldMs || 100;
-          $('wifiPassword').value = '';
           $('apPassword').value = '';
           $('apPassword').required = !c.apPasswordSet;
           $('mqttPassword').value = '';
-          $('clearWifiPassword').checked = !!c.wifiSsid && !c.wifiPasswordSet;
           $('clearMqttPassword').checked = false;
           $('clearMqttPasswordField').hidden = !c.mqttPasswordSet;
-          state.manualWifi = false;
-          refreshNetworkPicker();
-          updateWifiPasswordHint();
+          selectNetwork(c.wifiSsid || '', !!c.wifiSsid && !c.wifiPasswordSet, !!c.wifiEnterprise);
           text('apPasswordHint', c.apPasswordSet ? 'Leave blank to keep your saved password. To change it, use 8–63 characters: English letters, numbers, symbols or spaces.' : 'Required for first setup. Use 8–63 characters: English letters, numbers, symbols or spaces.');
           updateMqttPasswordHint();
           $('apPassword').placeholder = c.apPasswordSet ? 'Saved · leave blank to keep' : 'Choose a setup Wi-Fi password';
@@ -439,7 +534,17 @@
           $('apPassword').focus();
           return;
         }
-        if (($('wifiSsid').value !== state.config.wifiSsid || !state.config.wifiPasswordSet) && !$('wifiPassword').value && !$('clearWifiPassword').checked) {
+        const enterprise = $('wifiEnterprise').checked;
+        const open = !enterprise && $('clearWifiPassword').checked;
+        const password = enterprise ? $('enterprisePassword').value : $('wifiPassword').value;
+        if (enterprise) {
+          if (!$('wifiUsername').value.trim()) {
+            return enterpriseError('wifiUsername', 'Enter your enterprise Wi-Fi username.');
+          }
+          if (!password && !canKeepEnterprisePassword()) {
+            return enterpriseError('enterprisePassword', 'Enter the password for this Wi-Fi account.');
+          }
+        } else if ((!savedWifiNetwork() || !state.config.wifiPasswordSet) && !password && !open) {
           notice(state.manualWifi ? 'Enter the password for this network, or select “This network has no password”.' : 'Enter the password for this network.', true);
           $('wifiPassword').focus();
           return;
@@ -450,8 +555,9 @@
           return;
         }
         const c = {
-          wifiSsid: $('wifiSsid').value, wifiPassword: $('clearWifiPassword').checked ? '' : $('wifiPassword').value,
-          clearWifiPassword: $('clearWifiPassword').checked,
+          wifiSsid: $('wifiSsid').value, wifiEnterprise: enterprise,
+          wifiUsername: enterprise ? $('wifiUsername').value : '',
+          wifiPassword: open ? '' : password, clearWifiPassword: open,
           apPassword,
           mqttHost: $('mqttHost').value.trim(), mqttPort: Number($('mqttPort').value),
           mqttUsername: $('mqttUsername').value, mqttPassword: $('clearMqttPassword').checked ? '' : $('mqttPassword').value,
@@ -460,6 +566,7 @@
           topicPrefix: $('topicPrefix').value.trim(),
           wakeKey: $('wakeKey').value, keyHoldMs: Number($('keyHoldMs').value)
         };
+        if (!$('forgetWifiServer').disabled && $('forgetWifiServer').checked) c.forgetWifiServer = true;
         text('saveButton', 'Saving…');
         notice('');
         await runAction(async () => {
@@ -495,42 +602,47 @@
         if (!state.config || state.stopped || state.busy || $('wifiNetworks').value === '') return;
         if ($('wifiNetworks').value === '__manual') {
           state.manualWifi = true;
-          updateWifiPasswordHint();
+          updateWifiFields();
           $('wifiSsid').focus();
           return;
         }
         if ($('wifiNetworks').value === '__current') {
           state.manualWifi = false;
-          updateWifiPasswordHint();
+          updateWifiFields();
           return;
         }
         if ($('wifiNetworks').value === '__saved') {
-          if ($('wifiSsid').value !== state.config.wifiSsid) $('wifiPassword').value = '';
-          state.manualWifi = false;
-          $('wifiSsid').value = state.config.wifiSsid;
-          $('clearWifiPassword').checked = !state.config.wifiPasswordSet;
-          refreshNetworkPicker();
-          updateWifiPasswordHint();
+          selectNetwork(state.config.wifiSsid, !state.config.wifiPasswordSet, !!state.config.wifiEnterprise);
           return;
         }
         const network = state.networks[Number($('wifiNetworks').value)];
         if (!network) return;
-        state.manualWifi = false;
-        if ($('wifiSsid').value !== network.ssid) $('wifiPassword').value = '';
-        $('wifiSsid').value = network.ssid;
-        $('clearWifiPassword').checked = network.open;
-        refreshNetworkPicker();
-        updateWifiPasswordHint();
+        selectNetwork(network.ssid, network.open, !!network.enterprise);
       });
       $('wifiSsid').addEventListener('input', () => {
         if (!state.manualWifi) return;
         $('clearWifiPassword').checked = false;
+        resetWifiCredentials();
         refreshNetworkPicker();
-        updateWifiPasswordHint();
+        updateWifiFields();
+      });
+      $('wifiEnterprise').addEventListener('change', () => {
+        $('clearWifiPassword').checked = false;
+        resetWifiCredentials();
+        refreshNetworkPicker();
+        updateWifiFields();
+      });
+      $('wifiUsername').addEventListener('input', updateEnterpriseTrust);
+      $('forgetWifiServer').addEventListener('change', () => {
+        updateEnterpriseTrust();
+        if ($('forgetWifiServer').checked) {
+          $('enterpriseSetup').open = true;
+          $('enterprisePassword').focus();
+        }
       });
       $('clearWifiPassword').addEventListener('change', () => {
         refreshNetworkPicker();
-        updateWifiPasswordHint();
+        updateWifiFields();
       });
       $('clearMqttPassword').addEventListener('change', updateMqttPasswordHint);
       $('retryLoad').addEventListener('click', loadConfig);

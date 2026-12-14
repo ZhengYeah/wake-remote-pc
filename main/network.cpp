@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "esp_eap_client.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -20,6 +21,7 @@
 #include "captive_dns.h"
 #include "runtime.h"
 #include "settings.h"
+#include "wifi_trust.h"
 
 namespace wakepc {
 namespace {
@@ -27,7 +29,7 @@ constexpr char kTag[] = "network";
 constexpr uint32_t kScanCacheMs = 10000;
 constexpr uint32_t kScanTimeoutMs = 8000;
 constexpr uint32_t kConnectRetryMs = 30000;
-const Config* settings = nullptr;
+bool stationConfigured = false;
 esp_netif_t* stationNetif = nullptr;
 esp_netif_t* accessPointNetif = nullptr;
 std::atomic<bool> stationStarted{false};
@@ -47,6 +49,9 @@ void networkEvent(void*, esp_event_base_t base, int32_t id, void* data) {
         switch (id) {
         case WIFI_EVENT_STA_START:
             stationStarted.store(true);
+            break;
+        case WIFI_EVENT_STA_CONNECTED:
+            confirmWifiServer();
             break;
         case WIFI_EVENT_STA_DISCONNECTED:
             if (stationConnected.exchange(false)) reconnectAfterLoss.store(true);
@@ -83,6 +88,17 @@ bool stronger(const WifiNetwork& a, const WifiNetwork& b) {
     return a.rssi != b.rssi ? a.rssi > b.rssi : std::strcmp(a.ssid, b.ssid) < 0;
 }
 
+bool enableEnterprise(const Config& config) {
+    const auto* username = reinterpret_cast<const uint8_t*>(config.wifiUsername.data());
+    const auto* password = reinterpret_cast<const uint8_t*>(config.wifiPassword.data());
+    return esp_eap_client_set_identity(username, config.wifiUsername.size()) == ESP_OK &&
+           esp_eap_client_set_username(username, config.wifiUsername.size()) == ESP_OK &&
+           esp_eap_client_set_password(password, config.wifiPassword.size()) == ESP_OK &&
+           configureWifiTrust(config) &&
+           esp_eap_client_set_eap_methods(ESP_EAP_TYPE_PEAP) == ESP_OK &&
+           esp_wifi_sta_enterprise_enable() == ESP_OK;
+}
+
 void finishScan(bool success, const char* error, uint32_t now) {
     WifiScanSnapshot result;
     result.state = success ? WifiScanState::Complete : WifiScanState::Failed;
@@ -108,6 +124,9 @@ void finishScan(bool success, const char* error, uint32_t now) {
                 if (!length || !valid) continue;
                 candidate.rssi = record.rssi;
                 candidate.open = record.authmode == WIFI_AUTH_OPEN;
+                candidate.enterprise = record.authmode == WIFI_AUTH_WPA2_ENTERPRISE ||
+                                       record.authmode == WIFI_AUTH_WPA2_WPA3_ENTERPRISE ||
+                                       record.authmode == WIFI_AUTH_WPA3_ENTERPRISE;
                 size_t index = 0;
                 while (index < result.count &&
                        std::strcmp(result.networks[index].ssid, candidate.ssid) != 0) ++index;
@@ -146,6 +165,7 @@ void networkWorker(void*) {
     bool hadIp = false;
     for (;;) {
         const uint32_t now = millisNow();
+        persistWifiServer(now);
         if (scanRequested.exchange(false)) {
             scanPending = true;
             scanRequestedAt = now;
@@ -185,8 +205,8 @@ void networkWorker(void*) {
             esp_wifi_clear_ap_list();
         }
         if (reconnectAfterLoss.exchange(false)) firstConnect = true;
-        if (stationStarted.load() && !stationConnected.load() && !scanPending && !scanRunning &&
-            !settings->wifiSsid.empty() &&
+        if (stationConfigured && stationStarted.load() && !stationConnected.load() &&
+            !scanPending && !scanRunning &&
             (firstConnect || elapsed(now, lastConnectAt, kConnectRetryMs))) {
             firstConnect = false;
             lastConnectAt = now;
@@ -261,7 +281,6 @@ void dnsWorker(void*) {
 }  // namespace
 
 bool beginNetwork(const Config& config, const char* deviceId) {
-    settings = &config;
     scanMutex = xSemaphoreCreateMutex();
     if (!scanMutex) return false;
     esp_err_t error = esp_netif_init();
@@ -313,13 +332,21 @@ bool beginNetwork(const Config& config, const char* deviceId) {
         wifi_config_t stationConfig{};
         // Fixed SDK arrays allow a full 32-byte SSID and 64-byte hexadecimal PSK.
         std::memcpy(stationConfig.sta.ssid, config.wifiSsid.data(), config.wifiSsid.size());
-        std::memcpy(stationConfig.sta.password, config.wifiPassword.data(), config.wifiPassword.size());
+        if (config.wifiEnterprise) {
+            stationConfig.sta.threshold.authmode = WIFI_AUTH_WPA2_ENTERPRISE;
+        } else {
+            std::memcpy(stationConfig.sta.password, config.wifiPassword.data(), config.wifiPassword.size());
+            stationConfig.sta.threshold.authmode = config.wifiPassword.empty() ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
+        }
         stationConfig.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
         stationConfig.sta.threshold.rssi = -127;
-        stationConfig.sta.threshold.authmode = config.wifiPassword.empty() ? WIFI_AUTH_OPEN : WIFI_AUTH_WPA2_PSK;
         stationConfig.sta.pmf_cfg.capable = true;
         stationConfig.sta.pmf_cfg.required = false;
-        if (esp_wifi_set_config(WIFI_IF_STA, &stationConfig) != ESP_OK) return false;
+        stationConfigured = esp_wifi_set_config(WIFI_IF_STA, &stationConfig) == ESP_OK &&
+                            (!config.wifiEnterprise || enableEnterprise(config));
+        if (!stationConfigured) {
+            ESP_LOGE(kTag, "Station setup failed. Check Wi-Fi settings through the setup AP.");
+        }
     }
     if (esp_wifi_start() != ESP_OK) return false;
     // The MCU must stay awake to receive Internet commands while the PC sleeps.

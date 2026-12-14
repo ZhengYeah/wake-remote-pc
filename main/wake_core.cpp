@@ -85,6 +85,28 @@ bool hasPemCertificate(const std::string& pem) {
     return false;
 }
 
+// Legacy schema-2 profiles contain only PEM certificate blocks.
+bool hasOnlyPemCertificates(const std::string& pem) {
+    constexpr char begin[] = "-----BEGIN CERTIFICATE-----";
+    constexpr char end[] = "-----END CERTIFICATE-----";
+    constexpr char whitespace[] = " \t\r\n";
+    constexpr char bodyChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/= \t\r\n";
+    size_t pos = pem.find_first_not_of(whitespace);
+    if (pos == std::string::npos) return false;
+    while (pos != std::string::npos) {
+        if (pem.compare(pos, sizeof(begin) - 1, begin) != 0) return false;
+        pos += sizeof(begin) - 1;
+        if (pem.compare(pos, 1, "\n") != 0 && pem.compare(pos, 2, "\r\n") != 0) return false;
+        const size_t closing = pem.find(end, pos);
+        if (closing == std::string::npos || pem.find_first_not_of(whitespace, pos) >= closing ||
+            pem.find_first_not_of(bodyChars, pos) != closing || pem[closing - 1] != '\n') {
+            return false;
+        }
+        pos = pem.find_first_not_of(whitespace, closing + sizeof(end) - 1);
+    }
+    return true;
+}
+
 }  // namespace
 
 void setWakeResult(WakeResult& result, bool ok, const char* code, const char* message) {
@@ -98,13 +120,35 @@ std::string validateConfig(const Config& config) {
         hasControlCharacter(config.wifiSsid)) {
         return "Wi-Fi SSID must contain 1 to 32 bytes and no control characters.";
     }
-    const size_t passwordLength = config.wifiPassword.size();
-    const bool isHexKey = passwordLength == 64 &&
-        std::all_of(config.wifiPassword.begin(), config.wifiPassword.end(), isHexDigit);
-    if ((!config.wifiPassword.empty() && !isHexKey &&
-         (passwordLength < 8 || passwordLength > 63)) ||
-        hasControlCharacter(config.wifiPassword)) {
-        return "Wi-Fi password must be empty, 8 to 63 bytes, or a 64-digit hexadecimal key.";
+    if (config.wifiEnterprise) {
+        if (config.wifiUsername.empty() || config.wifiUsername.size() > kMaxEapCredentialBytes ||
+            hasControlCharacter(config.wifiUsername)) {
+            return "Enterprise Wi-Fi username must contain 1 to 127 bytes and no control characters.";
+        }
+        if (config.wifiPassword.empty() || config.wifiPassword.size() > kMaxEapCredentialBytes ||
+            config.wifiPassword.find('\0') != std::string::npos) {
+            return "Enterprise Wi-Fi password must contain 1 to 127 bytes and no null characters.";
+        }
+        if (!config.wifiCa.empty() && (config.wifiCa.size() > kMaxWifiCaBytes ||
+            !hasOnlyPemCertificates(config.wifiCa) || !config.wifiServerPin.empty())) {
+            return "Saved enterprise Wi-Fi trust settings are invalid.";
+        }
+        if (!config.wifiServerPin.empty() && (config.wifiServerPin.size() != 64 ||
+            config.wifiServerPin.find_first_not_of("0123456789abcdef") != std::string::npos)) {
+            return "Saved enterprise Wi-Fi server fingerprint is invalid.";
+        }
+    } else {
+        if (!config.wifiUsername.empty() || !config.wifiCa.empty() || !config.wifiServerPin.empty()) {
+            return "Enterprise Wi-Fi settings require enterprise mode.";
+        }
+        const size_t passwordLength = config.wifiPassword.size();
+        const bool isHexKey = passwordLength == 64 &&
+            std::all_of(config.wifiPassword.begin(), config.wifiPassword.end(), isHexDigit);
+        if ((!config.wifiPassword.empty() && !isHexKey &&
+             (passwordLength < 8 || passwordLength > 63)) ||
+            hasControlCharacter(config.wifiPassword)) {
+            return "Wi-Fi password must be empty, 8 to 63 bytes, or a 64-digit hexadecimal key.";
+        }
     }
     if (!config.apPassword.empty() &&
         (config.apPassword.size() < 8 || config.apPassword.size() > 63 ||

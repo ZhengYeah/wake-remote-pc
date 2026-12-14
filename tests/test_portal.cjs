@@ -34,6 +34,7 @@ async function portal(apPasswordSet, failSave = false, postGate, options = {}) {
   const config = { wifiSsid: 'Home', wifiPasswordSet: true, apPasswordSet,
     mqttHost: '', mqttUsername: '', mqttPasswordSet: false, mqttTls: false,
     mqttPort: 1883, topicPrefix: 'wake/test', wakeKey: 'SHIFT', keyHoldMs: 100, ...options.config };
+  const status = options.status;
   const posts = [];
   const scanRequests = [];
   const timers = new Map();
@@ -61,7 +62,7 @@ async function portal(apPasswordSet, failSave = false, postGate, options = {}) {
         body = url === '/api/config' ? { config, csrfToken: 'test-token' } : {
           wifiConnected: true, ip: '192.168.1.12', apActive: true,
           apSsid: 'ESP32_Config', apIp: '192.168.4.1', apPasswordSet,
-          usbMounted: true, mqttConnected: false, uptimeSeconds: 60
+          usbMounted: true, mqttConnected: false, uptimeSeconds: 60, ...status
         };
       } else {
         posts.push({ url, body: JSON.parse(options.body), headers: options.headers });
@@ -209,6 +210,195 @@ const nearbyNetworks = [
   { ssid: 'Other home', rssi: -81, open: false }
 ];
 const completeScan = { state: 'complete', networks: nearbyNetworks };
+const officeScan = { state: 'complete', networks: [
+  { ssid: 'Office', rssi: -52, open: false, enterprise: true }, ...nearbyNetworks
+] };
+const savedOffice = { wifiSsid: 'Office', wifiEnterprise: true, wifiUsername: 'alice' };
+
+test('selecting enterprise Wi-Fi opens PEAP setup and folding keeps credentials and the trust warning', async () => {
+  const app = await portal(true, false, undefined, { scanResponses: [officeScan] });
+  const { nodes } = app;
+  assert.equal(nodes.enterpriseSetup.open, false);
+  assert.equal(nodes.enterpriseFields.disabled, true);
+  assert.equal(nodes.enterpriseWarning.hidden, true);
+  assert.equal(nodes.wifiCaFile, undefined);
+  assert.match(nodes.wifiNetworks.options[1].textContent, /Enterprise/);
+  nodes.wifiPassword.value = 'personal-password';
+  await app.choose(0);
+  assert.equal(nodes.enterpriseSetup.open, true);
+  assert.equal(nodes.wifiEnterprise.checked, true);
+  assert.equal(nodes.wifiPasswordField.hidden, true);
+  assert.equal(nodes.wifiPassword.value, '');
+  assert.equal(nodes.enterpriseFields.disabled, false);
+  assert.equal(nodes.enterpriseWarning.hidden, false);
+  assert.equal(nodes.serverChangedNotice.hidden, true);
+  assert.equal(nodes.forgetWifiServer.disabled, true);
+  nodes.wifiUsername.value = 'alice';
+  nodes.enterprisePassword.value = 'short';
+  nodes.enterpriseSetup.open = false;
+  await nodes.scanWifiButton.listeners.click();
+  assert.equal(nodes.enterpriseSetup.open, false);
+  assert.equal(nodes.enterpriseStatus.hidden, false);
+  assert.equal(nodes.enterpriseWarning.hidden, false);
+  await app.submit();
+  const { body } = app.posts[0];
+  assert.equal(body.wifiSsid, 'Office');
+  assert.equal(body.wifiEnterprise, true);
+  assert.equal(body.wifiUsername, 'alice');
+  assert.equal(body.wifiPassword, 'short');
+  assert.equal(body.clearWifiPassword, false);
+  assert.equal(body.wifiCa, undefined);
+  assert.equal(body.forgetWifiServer, undefined);
+  assert.equal(body.mqttCa, '');
+});
+
+test('manual enterprise setup requires a username and password and accepts them without a certificate', async () => {
+  const app = await portal(true);
+  const { nodes } = app;
+  await app.choose('__manual');
+  await app.editSsid('Hidden campus');
+  nodes.clearWifiPassword.checked = true;
+  await nodes.clearWifiPassword.listeners.change();
+  nodes.wifiEnterprise.checked = true;
+  await nodes.wifiEnterprise.listeners.change();
+  assert.equal(nodes.clearWifiPassword.checked, false);
+  assert.equal(nodes.clearWifiPasswordField.hidden, true);
+  assert.equal(nodes.enterpriseWarning.hidden, false);
+  await app.submit();
+  assert.equal(nodes.enterpriseSetup.open, true);
+  assert.equal(nodes.wifiUsername.focused, true);
+  nodes.wifiUsername.value = 'alice';
+  await app.submit();
+  assert.equal(nodes.enterprisePassword.focused, true);
+  assert.equal(app.posts.length, 0);
+  nodes.enterprisePassword.value = 'password';
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiSsid, 'Hidden campus');
+  assert.equal(app.posts[0].body.wifiUsername, 'alice');
+  assert.equal(app.posts[0].body.wifiPassword, 'password');
+  assert.equal(app.posts[0].body.wifiCa, undefined);
+});
+
+test('a saved enterprise password is only reused for the same network and username', async () => {
+  const app = await portal(true, false, undefined, { config: savedOffice, scanResponses: [officeScan] });
+  const { nodes } = app;
+  assert.equal(nodes.wifiNetworks.value, '0');
+  assert.equal(nodes.wifiUsername.value, 'alice');
+  assert.equal(nodes.enterprisePassword.value, '');
+  assert.equal(nodes.enterpriseWarning.hidden, false);
+  assert.match(nodes.enterprisePasswordHint.textContent, /Leave blank/);
+  nodes.wifiUsername.value = 'bob';
+  await nodes.wifiUsername.listeners.input();
+  await app.submit();
+  assert.equal(app.posts.length, 0);
+  await app.choose(1);
+  assert.equal(nodes.wifiEnterprise.checked, false);
+  assert.equal(nodes.wifiUsername.value, '');
+  assert.equal(nodes.enterpriseWarning.hidden, true);
+  await app.choose(0);
+  assert.equal(nodes.wifiUsername.value, 'alice');
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiPassword, '');
+  assert.equal(app.posts[0].body.wifiCa, undefined);
+});
+
+test('a previously saved CA suppresses the trust warning only on its own enterprise network', async () => {
+  const app = await portal(true, false, undefined, { config: { ...savedOffice, wifiCaSet: true } });
+  assert.equal(app.nodes.enterpriseWarning.hidden, true);
+  await app.choose('__manual');
+  await app.editSsid('Other office');
+  assert.equal(app.nodes.enterpriseWarning.hidden, false);
+  await app.editSsid('Office');
+  assert.equal(app.nodes.enterpriseWarning.hidden, true);
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiCa, undefined);
+  assert.equal(app.posts[0].body.wifiPassword, '');
+});
+
+test('a changed server blocks reconnection and forgetting it requires a new password entry', async () => {
+  const status = { wifiConnected: false, wifiServerSaved: true, wifiServerChanged: true };
+  const app = await portal(true, false, undefined, { config: savedOffice, status });
+  const { nodes } = app;
+  assert.match(nodes.wifiStatus.textContent, /blocked/);
+  assert.match(nodes.wifiDetail.textContent, /certificate changed/);
+  assert.equal(nodes.serverChangedNotice.hidden, false);
+  assert.equal(nodes.forgetWifiServer.disabled, false);
+  assert.equal(nodes.forgetWifiServer.checked, false);
+  assert.equal(nodes.enterpriseWarning.hidden, true);
+  nodes.enterpriseSetup.open = false;
+  nodes.forgetWifiServer.checked = true;
+  await nodes.forgetWifiServer.listeners.change();
+  assert.equal(nodes.enterpriseSetup.open, true);
+  assert.equal(nodes.enterpriseWarning.hidden, false);
+  assert.doesNotMatch(nodes.enterprisePasswordHint.textContent, /Leave blank/);
+  await app.submit();
+  assert.equal(app.posts.length, 0);
+  assert.equal(nodes.enterprisePassword.focused, true);
+  nodes.enterprisePassword.value = 're-entered';
+  await app.submit();
+  assert.equal(app.posts[0].body.forgetWifiServer, true);
+  assert.equal(app.posts[0].body.wifiPassword, 're-entered');
+});
+
+test('the saved server stays trusted on unrelated saves and switching networks cancels a reset', async () => {
+  const status = { wifiConnected: false, wifiServerSaved: true, wifiServerChanged: true };
+  const app = await portal(true, false, undefined, { config: savedOffice, status, scanResponses: [officeScan] });
+  const { nodes } = app;
+  nodes.forgetWifiServer.checked = true;
+  await nodes.forgetWifiServer.listeners.change();
+  await app.choose(1);
+  assert.equal(nodes.forgetWifiServer.checked, false);
+  assert.equal(nodes.serverChangedNotice.hidden, true);
+  await app.choose(0);
+  assert.equal(nodes.serverChangedNotice.hidden, false);
+  assert.equal(nodes.enterpriseWarning.hidden, true);
+  nodes.keyHoldMs.value = 150;
+  await app.submit();
+  assert.equal(app.posts[0].body.forgetWifiServer, undefined);
+  assert.equal(app.posts[0].body.wifiPassword, '');
+});
+
+test('status updates reflect saved certificates and suppress obsolete recovery controls', async () => {
+  const status = { wifiConnected: false, wifiServerSaved: false, wifiServerChanged: false };
+  const app = await portal(true, false, undefined, { config: savedOffice, status });
+  const { nodes } = app;
+  const poll = [...app.timers.values()].find(timer => timer.delay === 4000).fn;
+  assert.equal(nodes.enterpriseWarning.hidden, false);
+  status.wifiServerSaved = true;
+  await poll();
+  assert.equal(nodes.enterpriseWarning.hidden, true);
+  assert.equal(nodes.serverChangedNotice.hidden, true);
+  status.wifiServerChanged = true;
+  await poll();
+  assert.equal(nodes.serverChangedNotice.hidden, false);
+  nodes.forgetWifiServer.checked = true;
+  await nodes.forgetWifiServer.listeners.change();
+  status.wifiServerChanged = false;
+  await poll();
+  assert.equal(nodes.forgetWifiServer.checked, false);
+  assert.equal(nodes.serverChangedNotice.hidden, true);
+  assert.equal(nodes.enterpriseWarning.hidden, true);
+  await app.submit();
+  assert.equal(app.posts[0].body.forgetWifiServer, undefined);
+});
+
+test('a security change on the saved SSID requires an explicit selection and fresh password', async () => {
+  const app = await portal(true, false, undefined, {
+    config: { ...savedOffice, wifiSsid: 'Home' }, scanResponses: [completeScan]
+  });
+  assert.equal(app.nodes.wifiNetworks.value, '__current');
+  assert.equal(app.nodes.wifiEnterprise.checked, true);
+  await app.choose(0);
+  assert.equal(app.nodes.wifiEnterprise.checked, false);
+  assert.equal(app.nodes.wifiPasswordField.hidden, false);
+  await app.submit();
+  assert.equal(app.posts.length, 0);
+  app.nodes.wifiPassword.value = 'personal-password';
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiEnterprise, false);
+  assert.equal(app.posts[0].body.wifiCa, undefined);
+  assert.equal(app.posts[0].body.wifiUsername, '');
+});
 
 test('loading settings scans with CSRF and leaves the saved network unmodified', async () => {
   const app = await portal(true, false, undefined, { scanResponses: [completeScan] });
