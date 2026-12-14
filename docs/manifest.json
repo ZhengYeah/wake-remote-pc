@@ -1,6 +1,6 @@
 {
     "name": "Wake Remote PC",
-    "version": "2.0.0",
+    "version": "0.1.2",
     "new_install_prompt_erase": true,
     "new_install_improv_wait_time": 0,
     "builds": [
