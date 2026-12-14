@@ -34,9 +34,9 @@ std::string resultTopic;
 QueueHandle_t wakeRequests = nullptr;
 QueueHandle_t wakeResults = nullptr;
 
-// Only the MQTT task touches this assembler. ESP-MQTT supplies topic and
-// retain metadata on the first fragment; no broker-controlled allocation is
-// needed because the sole valid command is exactly four bytes long.
+// Only the MQTT task touches this assembler. 
+// ESP-MQTT supplies topic and retain metadata on the first fragment; 
+// no broker-controlled allocation is needed because the sole valid command is exactly four bytes long.
 MqttCommandAssembler commandAssembler;
 
 void reject(const char* code, const char* message) {
@@ -82,8 +82,8 @@ void mqttEvent(void*, esp_event_base_t, int32_t id, void* data) {
         commandAssembler.reset();
         break;
     case MQTT_EVENT_SUBSCRIBED: {
-        // One QoS 0 subscription is requested. Never announce online on a
-        // refused/malformed SUBACK, or on an unexpected granted QoS.
+        // One QoS 0 subscription is requested. 
+        // Never announce online on a refused/malformed SUBACK, or on an unexpected granted QoS.
         const bool accepted = event->data && event->data_len == 1 &&
                               static_cast<uint8_t>(event->data[0]) == 0;
         subscriptionGranted.store(accepted);
@@ -148,8 +148,8 @@ void drainResults() {
 void closeClient(esp_mqtt_client_handle_t& client) {
     connected.store(false);
     if (client) {
-        // Explicitly publish offline before graceful stop. On a lost network
-        // the transport is gone and the broker's retained LWT supplies offline.
+        // Explicitly publish offline before graceful stop. 
+        // On a lost network the transport is gone and the broker's retained LWT supplies offline.
         if (transportConnected.load() && wifiConnected()) publish(client, statusTopic, "offline", true);
         esp_mqtt_client_stop(client);
         esp_mqtt_client_destroy(client);

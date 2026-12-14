@@ -44,16 +44,16 @@ struct Config {
     bool mqttTls = true;
 };
 
-// Returns an empty string for a valid configuration, otherwise a user-facing
-// error. An empty MQTT host disables MQTT for Wi-Fi-only staged setup. An empty
-// AP password is accepted here for legacy settings; configuration saves require one.
+// Returns an empty string for a valid configuration, otherwise a user-facing error. 
+// An empty MQTT host disables MQTT for Wi-Fi-only staged setup. 
+// An empty AP password is accepted here for legacy settings; configuration saves require one.
 std::string validateConfig(const Config& config);
 
 // The command protocol deliberately accepts exactly the four ASCII bytes "wake".
 bool isWakePayload(const uint8_t* payload, size_t length);
 
-// Unsigned subtraction remains correct across millis() wraparound. Call at least
-// once per complete 32-bit millisecond cycle (about 49.7 days).
+// Unsigned subtraction remains correct across millis() wraparound. 
+// Call at least once per complete 32-bit millisecond cycle (about 49.7 days).
 bool elapsed(uint32_t now, uint32_t since, uint32_t interval);
 
 struct ConnectivityActions {

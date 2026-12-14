@@ -241,8 +241,8 @@ extern "C" void app_main() {
 
     uint8_t mac[6]{};
     ESP_ERROR_CHECK(esp_efuse_mac_get_default(mac));
-    // ESP.getEfuseMac() in the original firmware formats these bytes in
-    // little-endian order. Keep the board ID and default topic stable.
+    // ESP.getEfuseMac() in the original firmware formats these bytes in little-endian order. 
+    // Keep the board ID and default topic stable.
     char id[13];
     std::snprintf(id, sizeof(id), "%02x%02x%02x%02x%02x%02x", mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]);
     deviceId = id;

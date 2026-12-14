@@ -99,8 +99,8 @@ std::string validateStoredConfig(const Config& config) {
     return valid ? "" : "The saved enterprise Wi-Fi CA certificate is invalid.";
 }
 
-// cJSON represents strings as C strings. Reject a decoded U+0000 before parsing
-// so a suffix cannot disappear during validation or NVS round-tripping. 
+// cJSON represents strings as C strings. 
+// Reject a decoded U+0000 before parsing so a suffix cannot disappear during validation or NVS round-tripping. 
 // Also bound nesting before cJSON allocates a recursive parse tree.
 bool lexicalBounds(const char* data, size_t length, std::string& error) {
     bool inString = false;

@@ -14,8 +14,8 @@ struct WifiServerTrust {
 
 bool configureWifiTrust(const Config& config);
 WifiServerTrust wifiServerTrust();
-// The Wi-Fi event handler confirms successful authentication. The network
-// worker handles persistence separately so the event handler never writes flash.
+// The Wi-Fi event handler confirms successful authentication. 
+// The network worker handles persistence separately so the event handler never writes flash.
 void confirmWifiServer();
 void persistWifiServer(uint32_t now);
 }  // namespace wakepc

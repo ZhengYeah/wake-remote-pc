@@ -44,6 +44,7 @@ SemaphoreHandle_t scanMutex = nullptr;
 WifiScanSnapshot scanSnapshot;
 uint32_t scanFinishedAt = 0;  // Protected by scanMutex.
 
+// Handles Wi-Fi and IP events, updating the shared station, access points, and scan state flags.
 void networkEvent(void*, esp_event_base_t base, int32_t id, void* data) {
     if (base == WIFI_EVENT) {
         switch (id) {
@@ -84,10 +85,13 @@ void networkEvent(void*, esp_event_base_t base, int32_t id, void* data) {
     }
 }
 
+// Orders networks by descending signal strength, breaking ties by SSID.
 bool stronger(const WifiNetwork& a, const WifiNetwork& b) {
     return a.rssi != b.rssi ? a.rssi > b.rssi : std::strcmp(a.ssid, b.ssid) < 0;
 }
 
+// Applies the WPA2-Enterprise (PEAP) credentials and trust settings, 
+// then enables enterprise mode on the station. Returns true on success.
 bool enableEnterprise(const Config& config) {
     const auto* username = reinterpret_cast<const uint8_t*>(config.wifiUsername.data());
     const auto* password = reinterpret_cast<const uint8_t*>(config.wifiPassword.data());
@@ -99,6 +103,9 @@ bool enableEnterprise(const Config& config) {
            esp_wifi_sta_enterprise_enable() == ESP_OK;
 }
 
+// Publishes the scan outcome: on success collects de-duplicated networks
+// sorted strongest first; on failure records the error code. 
+// Always frees the driver's AP list.
 void finishScan(bool success, const char* error, uint32_t now) {
     WifiScanSnapshot result;
     result.state = success ? WifiScanState::Complete : WifiScanState::Failed;
@@ -152,6 +159,7 @@ void finishScan(bool success, const char* error, uint32_t now) {
     xSemaphoreGive(scanMutex);
 }
 
+// Background task that drives Wi-Fi scans, station (re)connection attempts, and SNTP startup.
 void networkWorker(void*) {
     bool firstConnect = true;
     uint32_t lastConnectAt = 0;
@@ -170,8 +178,8 @@ void networkWorker(void*) {
             scanPending = true;
             scanRequestedAt = now;
             scanCompleted.store(false);
-            // The driver rejects scans during association. Cancel only an
-            // unsuccessful association; keep a working LAN connection intact.
+            // The driver rejects scans during association. 
+            // Cancel only an unsuccessful association; keep a working LAN connection intact.
             if (!stationConnected.load()) esp_wifi_disconnect();
         }
         if (scanPending && elapsed(now, scanRequestedAt, 250)) {
@@ -238,6 +246,7 @@ void networkWorker(void*) {
     }
 }
 
+// Background task serving captive-portal DNS on 192.168.4.1:53 for clients on the setup AP subnet.
 void dnsWorker(void*) {
     for (;;) {
         const int socketFd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
@@ -280,6 +289,8 @@ void dnsWorker(void*) {
 }
 }  // namespace
 
+// Initializes the network stack, configures the setup AP and optional station, 
+// then starts Wi-Fi and the worker tasks. Returns false on a fatal setup failure.
 bool beginNetwork(const Config& config, const char* deviceId) {
     scanMutex = xSemaphoreCreateMutex();
     if (!scanMutex) return false;
@@ -360,9 +371,12 @@ bool beginNetwork(const Config& config, const char* deviceId) {
     return true;
 }
 
+// Returns whether the station currently has an IP address.
 bool wifiConnected() { return stationConnected.load(); }
+// Returns whether the setup access point is running.
 bool apActive() { return accessPointActive.load(); }
 
+// Returns the station's IPv4 address as a dotted string, or an empty string when not connected.
 std::string stationIp() {
     const in_addr address{stationAddress.load()};
     if (!address.s_addr) return {};
@@ -370,6 +384,7 @@ std::string stationIp() {
     return inet_ntop(AF_INET, &address, output, sizeof(output)) ? std::string(output) : std::string();
 }
 
+// Returns a thread-safe copy of the latest Wi-Fi scan snapshot.
 WifiScanSnapshot wifiScanSnapshot() {
     if (!scanMutex) return {};
     xSemaphoreTake(scanMutex, portMAX_DELAY);
@@ -378,6 +393,7 @@ WifiScanSnapshot wifiScanSnapshot() {
     return snapshot;
 }
 
+// Requests a new Wi-Fi scan unless one is running or a recent result is cached. Returns false if scanning is unavailable.
 bool requestWifiScan() {
     if (!scanMutex || !stationStarted.load()) return false;
     xSemaphoreTake(scanMutex, portMAX_DELAY);

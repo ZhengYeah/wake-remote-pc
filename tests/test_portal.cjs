@@ -96,6 +96,11 @@ async function portal(apPasswordSet, failSave = false, postGate, options = {}) {
       nodes.wifiNetworks.value = String(index);
       await nodes.wifiNetworks.listeners.change();
     },
+    async chooseSecurity(security) {
+      assert.equal(nodes.wifiSecurity.disabled, false);
+      nodes.wifiSecurity.value = security;
+      await nodes.wifiSecurity.listeners.change();
+    },
     async editSsid(ssid) {
       nodes.wifiSsid.value = ssid;
       await nodes.wifiSsid.listeners.input();
@@ -215,9 +220,12 @@ const officeScan = { state: 'complete', networks: [
 ] };
 const savedOffice = { wifiSsid: 'Office', wifiEnterprise: true, wifiUsername: 'alice' };
 
-test('selecting enterprise Wi-Fi opens PEAP setup and folding keeps credentials and the trust warning', async () => {
+test('selecting enterprise Wi-Fi opens the credentials directly and folding keeps credentials and the trust warning', async () => {
   const app = await portal(true, false, undefined, { scanResponses: [officeScan] });
   const { nodes } = app;
+  assert.doesNotMatch(html, /PEAP|MSCHAPv2/i);
+  assert.equal(nodes.wifiEnterprise, undefined);
+  assert.equal(nodes.enterpriseSetup.hidden, true);
   assert.equal(nodes.enterpriseSetup.open, false);
   assert.equal(nodes.enterpriseFields.disabled, true);
   assert.equal(nodes.enterpriseWarning.hidden, true);
@@ -225,11 +233,14 @@ test('selecting enterprise Wi-Fi opens PEAP setup and folding keeps credentials 
   assert.match(nodes.wifiNetworks.options[1].textContent, /Enterprise/);
   nodes.wifiPassword.value = 'personal-password';
   await app.choose(0);
+  assert.equal(nodes.enterpriseSetup.hidden, false);
   assert.equal(nodes.enterpriseSetup.open, true);
-  assert.equal(nodes.wifiEnterprise.checked, true);
+  assert.equal(nodes.manualWifiField.hidden, true);
+  assert.equal(nodes.wifiSecurity.disabled, true);
   assert.equal(nodes.wifiPasswordField.hidden, true);
   assert.equal(nodes.wifiPassword.value, '');
   assert.equal(nodes.enterpriseFields.disabled, false);
+  assert.equal(nodes.enterpriseFields.hidden, false);
   assert.equal(nodes.enterpriseWarning.hidden, false);
   assert.equal(nodes.serverChangedNotice.hidden, true);
   assert.equal(nodes.forgetWifiServer.disabled, true);
@@ -238,7 +249,7 @@ test('selecting enterprise Wi-Fi opens PEAP setup and folding keeps credentials 
   nodes.enterpriseSetup.open = false;
   await nodes.scanWifiButton.listeners.click();
   assert.equal(nodes.enterpriseSetup.open, false);
-  assert.equal(nodes.enterpriseStatus.hidden, false);
+  assert.equal(nodes.enterpriseSetup.hidden, false);
   assert.equal(nodes.enterpriseWarning.hidden, false);
   await app.submit();
   const { body } = app.posts[0];
@@ -257,13 +268,15 @@ test('manual enterprise setup requires a username and password and accepts them 
   const { nodes } = app;
   await app.choose('__manual');
   await app.editSsid('Hidden campus');
-  nodes.clearWifiPassword.checked = true;
-  await nodes.clearWifiPassword.listeners.change();
-  nodes.wifiEnterprise.checked = true;
-  await nodes.wifiEnterprise.listeners.change();
-  assert.equal(nodes.clearWifiPassword.checked, false);
-  assert.equal(nodes.clearWifiPasswordField.hidden, true);
+  await app.chooseSecurity('open');
+  assert.equal(nodes.enterpriseSetup.hidden, true);
+  await app.chooseSecurity('enterprise');
+  assert.equal(nodes.enterpriseSetup.hidden, false);
+  assert.equal(nodes.enterpriseSetup.open, true);
+  assert.equal(nodes.wifiOpenNotice.hidden, true);
+  assert.equal(nodes.wifiPasswordField.hidden, true);
   assert.equal(nodes.enterpriseWarning.hidden, false);
+  nodes.enterpriseSetup.open = false;
   await app.submit();
   assert.equal(nodes.enterpriseSetup.open, true);
   assert.equal(nodes.wifiUsername.focused, true);
@@ -274,15 +287,43 @@ test('manual enterprise setup requires a username and password and accepts them 
   nodes.enterprisePassword.value = 'password';
   await app.submit();
   assert.equal(app.posts[0].body.wifiSsid, 'Hidden campus');
+  assert.equal(app.posts[0].body.wifiEnterprise, true);
+  assert.equal(app.posts[0].body.clearWifiPassword, false);
   assert.equal(app.posts[0].body.wifiUsername, 'alice');
   assert.equal(app.posts[0].body.wifiPassword, 'password');
   assert.equal(app.posts[0].body.wifiCa, undefined);
+});
+
+test('returning to an unlisted enterprise network opens its fields and switching to open clears them', async () => {
+  const app = await portal(true, false, undefined, { config: savedOffice, scanResponses: [completeScan] });
+  const { nodes } = app;
+  await app.choose(1);
+  await app.choose('__saved');
+  assert.equal(nodes.enterpriseSetup.hidden, false);
+  assert.equal(nodes.enterpriseSetup.open, true);
+  assert.equal(nodes.wifiUsername.value, 'alice');
+  await app.choose('__manual');
+  nodes.enterprisePassword.value = 'replacement';
+  nodes.enterpriseSetup.open = false;
+  await app.choose('__current');
+  assert.equal(nodes.enterpriseSetup.open, true);
+  assert.equal(nodes.enterprisePassword.value, 'replacement');
+  await app.choose(1);
+  assert.equal(nodes.enterpriseSetup.hidden, true);
+  assert.equal(nodes.enterprisePassword.value, '');
+  assert.equal(nodes.wifiUsername.value, '');
+  await app.submit();
+  assert.equal(app.posts[0].body.wifiEnterprise, false);
+  assert.equal(app.posts[0].body.wifiPassword, '');
+  assert.equal(app.posts[0].body.wifiUsername, '');
 });
 
 test('a saved enterprise password is only reused for the same network and username', async () => {
   const app = await portal(true, false, undefined, { config: savedOffice, scanResponses: [officeScan] });
   const { nodes } = app;
   assert.equal(nodes.wifiNetworks.value, '0');
+  assert.equal(nodes.enterpriseSetup.hidden, false);
+  assert.equal(nodes.enterpriseSetup.open, true);
   assert.equal(nodes.wifiUsername.value, 'alice');
   assert.equal(nodes.enterprisePassword.value, '');
   assert.equal(nodes.enterpriseWarning.hidden, false);
@@ -292,7 +333,8 @@ test('a saved enterprise password is only reused for the same network and userna
   await app.submit();
   assert.equal(app.posts.length, 0);
   await app.choose(1);
-  assert.equal(nodes.wifiEnterprise.checked, false);
+  assert.equal(nodes.enterpriseSetup.hidden, true);
+  assert.equal(nodes.enterpriseFields.disabled, true);
   assert.equal(nodes.wifiUsername.value, '');
   assert.equal(nodes.enterpriseWarning.hidden, true);
   await app.choose(0);
@@ -387,9 +429,9 @@ test('a security change on the saved SSID requires an explicit selection and fre
     config: { ...savedOffice, wifiSsid: 'Home' }, scanResponses: [completeScan]
   });
   assert.equal(app.nodes.wifiNetworks.value, '__current');
-  assert.equal(app.nodes.wifiEnterprise.checked, true);
+  assert.equal(app.nodes.enterpriseSetup.hidden, false);
   await app.choose(0);
-  assert.equal(app.nodes.wifiEnterprise.checked, false);
+  assert.equal(app.nodes.enterpriseSetup.hidden, true);
   assert.equal(app.nodes.wifiPasswordField.hidden, false);
   await app.submit();
   assert.equal(app.posts.length, 0);
@@ -413,7 +455,7 @@ test('loading settings scans with CSRF and leaves the saved network unmodified',
   assert.equal(app.nodes.wifiSsid.disabled, true);
   assert.equal(app.nodes.wifiSsid.required, false);
   assert.equal(app.nodes.wifiPassword.value, '');
-  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiSecurity.value, 'personal');
   assert.equal(app.nodes.scanWifiButton.disabled, false);
   assert.equal(app.posts.length, 0);
 });
@@ -452,11 +494,13 @@ test('selecting an open network clears the previous password and saves the chose
   await app.choose(1);
   assert.equal(app.nodes.wifiSsid.value, 'Guest');
   assert.equal(app.nodes.wifiPassword.value, '');
-  assert.equal(app.nodes.clearWifiPassword.checked, true);
+  assert.equal(app.nodes.wifiSecurity.value, 'open');
   assert.equal(app.nodes.wifiPassword.disabled, true);
   assert.equal(app.nodes.wifiPasswordField.hidden, true);
-  assert.equal(app.nodes.clearWifiPasswordField.hidden, true);
+  assert.equal(app.nodes.enterpriseSetup.hidden, true);
+  assert.equal(app.nodes.wifiSecurity.disabled, true);
   assert.equal(app.nodes.wifiOpenNotice.hidden, false);
+  assert.equal(app.nodes.wifiClearNotice.hidden, false);
   await app.submit();
   assert.equal(app.posts[0].body.wifiSsid, 'Guest');
   assert.equal(app.posts[0].body.wifiPassword, '');
@@ -468,11 +512,11 @@ test('selecting a different protected network requires its password and clears o
   await app.choose(1);
   await app.choose(2);
   assert.equal(app.nodes.wifiSsid.value, 'Other home');
-  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiSecurity.value, 'personal');
   assert.equal(app.nodes.wifiPassword.disabled, false);
   assert.equal(app.nodes.wifiPasswordField.hidden, false);
   assert.equal(app.nodes.wifiOpenNotice.hidden, true);
-  assert.equal(app.nodes.clearWifiPasswordField.hidden, true);
+  assert.equal(app.nodes.wifiSecurity.disabled, true);
   assert.doesNotMatch(app.nodes.wifiPasswordHint.textContent, /password is saved/);
   await app.submit();
   assert.equal(app.posts.length, 0);
@@ -502,11 +546,11 @@ test('a saved open SSID now listed as protected requires a password before savin
   const app = await portal(true, false, undefined, {
     config: { wifiPasswordSet: false }, scanResponses: [completeScan]
   });
-  assert.equal(app.nodes.clearWifiPassword.checked, true);
+  assert.equal(app.nodes.wifiSecurity.value, 'open');
   assert.equal(app.nodes.wifiNetworks.value, '__current', 'Changed security must require an explicit choice of the scanned option.');
   await app.choose(0);
   assert.equal(app.nodes.wifiSsid.value, 'Home');
-  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiSecurity.value, 'personal');
   assert.equal(app.nodes.wifiPassword.disabled, false);
   await app.submit();
   assert.equal(app.posts.length, 0);
@@ -526,8 +570,8 @@ test('hidden network entry remains available after selecting an open network', a
   await app.editSsid('Hidden Wi-Fi');
   assert.equal(app.nodes.wifiNetworks.value, '__manual');
   assert.equal(app.nodes.manualWifiField.hidden, false);
-  assert.equal(app.nodes.clearWifiPasswordField.hidden, false);
-  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiSecurity.disabled, false);
+  assert.equal(app.nodes.wifiSecurity.value, 'personal');
   assert.equal(app.nodes.wifiPassword.disabled, false);
   app.nodes.wifiPassword.value = 'hidden-network-password';
   await app.submit();
@@ -540,11 +584,11 @@ test('discovering an open network with the saved SSID does not silently clear sa
     scanResponses: [{ state: 'complete', networks: [{ ssid: 'Home', rssi: -40, open: true }] }]
   });
   assert.equal(app.nodes.wifiNetworks.value, '__current');
-  assert.equal(app.nodes.clearWifiPassword.checked, false);
+  assert.equal(app.nodes.wifiSecurity.value, 'personal');
   assert.equal(app.nodes.wifiPasswordField.hidden, false);
   assert.equal(app.nodes.wifiOpenNotice.hidden, true);
   await app.choose(0);
-  assert.equal(app.nodes.clearWifiPassword.checked, true);
+  assert.equal(app.nodes.wifiSecurity.value, 'open');
   assert.equal(app.nodes.wifiPasswordField.hidden, true);
   await app.submit();
   assert.equal(app.posts[0].body.wifiSsid, 'Home');
@@ -579,7 +623,7 @@ test('empty, failed, and invalid scans allow retry while retaining the saved set
     assert.equal(app.nodes.wifiNetworks.disabled, false);
     assert.ok(app.nodes.wifiNetworks.options.some(option => option.value === '__manual'));
     assert.equal(app.nodes.manualWifiField.hidden, true);
-    assert.equal(app.nodes.clearWifiPassword.checked, false);
+    assert.equal(app.nodes.wifiSecurity.value, 'personal');
     await app.nodes.scanWifiButton.listeners.click();
     assert.equal(app.nodes.wifiNetworks.options.length, 5);
     assert.equal(app.nodes.wifiNetworks.value, '0');
@@ -636,6 +680,7 @@ test('first setup requires an explicit network choice without validating a hidde
   assert.equal(app.nodes.wifiSsid.required, false);
   assert.equal(app.nodes.wifiSsid.disabled, true);
   assert.equal(app.nodes.wifiPasswordField.hidden, true);
+  assert.equal(app.nodes.enterpriseSetup.hidden, true);
   await app.submit();
   assert.equal(app.posts.length, 0);
   assert.equal(app.nodes.wifiNetworks.focused, true);
@@ -715,7 +760,7 @@ test('discovered choices replace the current option and allow returning to the s
   await restored.choose('__saved');
   assert.equal(restored.nodes.wifiSsid.value, 'Home');
   assert.equal(restored.nodes.wifiNetworks.value, '__current');
-  assert.equal(restored.nodes.clearWifiPassword.checked, false);
+  assert.equal(restored.nodes.wifiSecurity.value, 'personal');
   assert.equal(restored.nodes.wifiPassword.value, '');
   assert.equal(restored.nodes.manualWifiField.hidden, true);
   assert.match(restored.nodes.wifiPasswordHint.textContent, /Leave blank to keep/);
@@ -736,10 +781,10 @@ test('manual entry remains usable with no saved network after empty results or a
     assert.equal(app.nodes.wifiNetworks.disabled, false);
     assert.ok(app.nodes.wifiNetworks.options.some(option => option.value === '__manual'));
     await app.choose('__manual');
+    await app.chooseSecurity('open');
     await app.editSsid('Hidden open network');
-    assert.equal(app.nodes.clearWifiPasswordField.hidden, false);
-    app.nodes.clearWifiPassword.checked = true;
-    await app.nodes.clearWifiPassword.listeners.change();
+    assert.equal(app.nodes.wifiPasswordField.hidden, true);
+    assert.equal(app.nodes.wifiClearNotice.hidden, true);
     await app.submit();
     assert.equal(app.posts[0].body.wifiSsid, 'Hidden open network');
     assert.equal(app.posts[0].body.clearWifiPassword, true);

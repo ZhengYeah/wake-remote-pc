@@ -77,8 +77,8 @@ bool hasPemCertificate(const std::string& pem) {
     const size_t body = opening + sizeof(begin) - 1;
     const size_t closing = pem.find(end, body);
     if (closing == std::string::npos || closing == body) return false;
-    // This validates only the envelope. The TLS stack verifies the actual
-    // certificate, chain, hostname and validity dates before MQTT can connect.
+    // This validates only the envelope. 
+    // The TLS stack verifies the actual certificate, chain, hostname and validity dates before MQTT can connect.
     for (size_t i = body; i < closing; ++i) {
         if (isAlphaNumeric(pem[i]) || pem[i] == '+' || pem[i] == '/') return true;
     }
@@ -207,8 +207,8 @@ ConnectivityPolicy::ConnectivityPolicy(uint32_t startMs, bool hasWifi)
 
 ConnectivityActions ConnectivityPolicy::update(uint32_t now, bool connected) {
     ConnectivityActions actions;
-    // Keep setup reachable at its fixed AP address throughout station retries
-    // and healthy connections. The caller retries any failed AP start.
+    // Keep setup reachable at its fixed AP address throughout station retries and healthy connections. 
+    // The caller retries any failed AP start.
     if (!apRequested_) {
         actions.startAp = true;
         apRequested_ = true;

@@ -44,8 +44,8 @@ Plug the ESP32 into a USB port on your PC.
    **http://192.168.4.1/**.
 2. Choose a **2.4 GHz Wi-Fi** network or enter its name manually. For a personal
    network, enter the network password.
-   Selecting an enterprise network from the scan opens the **Enterprise Wi-Fi** section automatically,
-   where you can enter the username and password.
+   Selecting an enterprise network opens **Enterprise Wi-Fi** automatically.
+   Enter your username and password. 
 3. Set a **setup Wi-Fi password** to protect ESP32_Config.
 4. Enter MQTT settings. Use the broker hostname
    and TLS TCP port (usually 8883), and paste its trusted root CA PEM certificate.

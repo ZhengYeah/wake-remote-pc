@@ -294,8 +294,8 @@ esp_err_t postConfig(httpd_req_t* request) {
     }
     // Factory reset can be requested on another task while HTTP reads a body.
     if (restartScheduled()) return sendMessage(request, 409, "The device is restarting.", "restarting");
-    // Flash writes can pause both cores. Reserve the application coordinator
-    // before writing so a new key-down cannot start during NVS programming.
+    // Flash writes can pause both cores. 
+    // Reserve the application coordinator before writing so a new key-down cannot start during NVS programming.
     if (!beginSettingsChange()) {
         return sendMessage(request, 409,
             "Wait for the current USB key sequence or settings operation to finish, then try again.", "busy");
@@ -310,8 +310,8 @@ esp_err_t postConfig(httpd_req_t* request) {
         endSettingsChange();
         return sendMessage(request, 507, "Flash storage did not confirm the save. Restart was not requested.");
     }
-    // Start the two-second grace period before returning, preventing a second
-    // HTTP request from writing while the successful response is sent.
+    // Start the two-second grace period before returning, 
+    // preventing a second HTTP request from writing while the successful response is sent.
     scheduleRestart();
     JsonObject response;
     response.text("message", "Settings saved. Restarting in two seconds. Reconnect to ESP32_Config with the device Wi-Fi password, then open http://192.168.4.1.");

@@ -11,8 +11,8 @@ const char* appCsrfToken();
 bool appStorageReady();
 bool restartScheduled();
 bool enqueueWake(bool fromMqtt, WakeResult& error);
-// Serialize NVS writes against starting a USB sequence. Call endSettingsChange
-// on failure, or scheduleRestart after a successful save/reset.
+// Serialize NVS writes against starting a USB sequence. 
+// Call endSettingsChange on failure, or scheduleRestart after a successful save/reset.
 bool beginSettingsChange();
 void endSettingsChange();
 bool scheduleRestart(bool waitForButtonRelease = false);

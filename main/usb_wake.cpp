@@ -27,8 +27,8 @@ namespace {
 constexpr char TAG[] = "usb_wake";
 constexpr uint32_t kRetryMs = 50;
 constexpr uint32_t kResumeSettleMs = 250;
-// USB remote wake requires at least 5 ms idle. Waiting another 5 ms from the
-// suspend callback is deliberately conservative (the callback follows bus idle).
+// USB remote wake requires at least 5 ms idle. 
+// Waiting another 5 ms from the suspend callback is deliberately conservative (the callback follows bus idle).
 constexpr uint32_t kMinimumSuspendMs = 5;
 
 enum class Stage { Idle, WaitWake, WaitResume, Settle, Press, WaitPress, Hold, Release };

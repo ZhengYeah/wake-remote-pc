@@ -17,8 +17,8 @@
 #error "Enterprise Wi-Fi requires the mbedTLS EAP client, certificate bundle and key usage checks"
 #endif
 
-// ESP-IDF 5.5 exposes this EAP-only TLS configuration hook in the supplicant's
-// private eap_peer/eap.h. Recheck the hook when upgrading the IDF dependency.
+// ESP-IDF 5.5 exposes this EAP-only TLS configuration hook in the supplicant's private eap_peer/eap.h. 
+// Recheck the hook when upgrading the IDF dependency.
 extern "C" int (*esp_crt_bundle_attach_fn)(void*);
 
 namespace wakepc {
@@ -29,8 +29,8 @@ std::string presentedFingerprint;
 std::atomic<bool> savePending{false};
 
 int verifyServer(void*, mbedtls_x509_crt* cert, int depth, uint32_t* flags) {
-    // The leaf fingerprint supplies trust for this network. Preserve the
-    // other verification flags, including unsupported keys.
+    // The leaf fingerprint supplies trust for this network. 
+    // Preserve the other verification flags, including unsupported keys.
     *flags &= ~MBEDTLS_X509_BADCERT_NOT_TRUSTED;
     if (depth != 0) return 0;
 
@@ -58,8 +58,8 @@ int verifyServer(void*, mbedtls_x509_crt* cert, int depth, uint32_t* flags) {
 }
 
 int attachVerifier(void* config) {
-    // Use the bundle's CA-chain setup and replace its public-root verifier
-    // only on this PEAP session. The supplicant requires verification.
+    // Use the bundle's CA-chain setup and replace its public-root verifier only on this PEAP session. 
+    // The supplicant requires verification.
     const esp_err_t result = esp_crt_bundle_attach(config);
     if (result != ESP_OK) return result;
     mbedtls_ssl_conf_verify(static_cast<mbedtls_ssl_config*>(config), verifyServer, nullptr);

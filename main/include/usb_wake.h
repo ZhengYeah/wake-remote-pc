@@ -5,8 +5,8 @@
 
 namespace wakepc {
 
-// Reads of the counters/event state are atomic. The raw stack values and the
-// event values may briefly differ while TinyUSB is processing a transition.
+// Reads of the counters/event state are atomic. 
+// The raw stack values and the event values may briefly differ while TinyUSB is processing a transition.
 struct UsbDiagnostics {
     bool initialized;
     bool mounted;
@@ -28,9 +28,9 @@ struct UsbDiagnostics {
 };
 
 bool beginUsbKeyboard(const char* serialNumber);
-// Coordinator-only, terminal shutdown for reboot. Refuses future wake requests
-// and reinitialization. On success USB's pull-up has been disconnected; stop
-// polling and wait at least 100 ms before esp_restart so the host sees removal.
+// Coordinator-only, terminal shutdown for reboot. 
+// Refuses future wake requests and reinitialization. 
+// On success USB's pull-up has been disconnected; stop polling and wait at least 100 ms before esp_restart so the host sees removal.
 // This is not a general-purpose driver uninstall/reinitialize operation.
 bool disconnectUsbForRestart();
 bool usbMounted();
