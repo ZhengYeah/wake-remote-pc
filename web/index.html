@@ -75,8 +75,7 @@
                   </div>
                   <div class="field">
                     <label for="enterprisePassword">Wi-Fi password</label>
-                    <input id="enterprisePassword" type="password" maxlength="127" autocomplete="new-password" aria-describedby="enterprisePasswordHint">
-                    <p class="hint" id="enterprisePasswordHint"></p>
+                    <input id="enterprisePassword" type="password" maxlength="127" autocomplete="new-password">
                   </div>
                 </fieldset>
               </details>
@@ -149,6 +148,7 @@
     (() => {
       'use strict';
       const $ = id => document.getElementById(id);
+      const savedPasswordPlaceholder = 'Saved · leave blank to keep';
       const state = { config: null, csrf: '', status: null, timer: null, stopped: false, busy: false,
         scanning: false, scanTimer: null, scanPolls: 0, scanDeadline: 0, networks: [], savedNetwork: null,
         manualWifi: false, resetOpenOnEdit: false };
@@ -239,9 +239,8 @@
         if (!changed) forget.checked = false;
         const trusted = saved && (state.config.wifiCaSet || state.status?.wifiServerSaved || changed);
         $('enterpriseWarning').hidden = !enterprise || (!!trusted && !forget.checked);
-        text('enterprisePasswordHint', canKeepEnterprisePassword()
-          ? 'Leave blank to keep your saved password.'
-          : 'Enter the password for this Wi-Fi account.');
+        $('enterprisePassword').placeholder = canKeepEnterprisePassword()
+          ? savedPasswordPlaceholder : 'Enter Wi-Fi password';
       }
 
       function enterpriseError(field, message) {
@@ -262,7 +261,7 @@
         $('enterpriseFields').disabled = !enterprise;
         updateEnterpriseTrust();
         text('wifiPasswordHint', saved ? 'A password is saved. Leave blank to keep it for this network.' : 'Enter the password for this network.');
-        $('wifiPassword').placeholder = saved ? 'Saved · leave blank to keep' : 'Enter network password';
+        $('wifiPassword').placeholder = saved ? savedPasswordPlaceholder : 'Enter network password';
         updateButtons();
       }
 
@@ -507,8 +506,8 @@
           selectNetwork(state.savedNetwork);
           text('apPasswordHint', c.apPasswordSet ? 'Leave blank to keep your saved password. To change it, use 8–63 characters: English letters, numbers, symbols or spaces.' : 'Required for first setup. Use 8–63 characters: English letters, numbers, symbols or spaces.');
           updateMqttPasswordHint();
-          $('apPassword').placeholder = c.apPasswordSet ? 'Saved · leave blank to keep' : 'Choose a setup Wi-Fi password';
-          $('mqttPassword').placeholder = c.mqttPasswordSet ? 'Saved · leave blank to keep' : 'Enter broker password';
+          $('apPassword').placeholder = c.apPasswordSet ? savedPasswordPlaceholder : 'Choose a setup Wi-Fi password';
+          $('mqttPassword').placeholder = c.mqttPasswordSet ? savedPasswordPlaceholder : 'Enter broker password';
           updateTls(false);
           updateButtons();
           notice('');

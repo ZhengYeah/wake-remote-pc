@@ -241,6 +241,7 @@ test('selecting enterprise Wi-Fi opens the credentials directly and folding keep
   assert.equal(nodes.wifiPassword.value, '');
   assert.equal(nodes.enterpriseFields.disabled, false);
   assert.equal(nodes.enterpriseFields.hidden, false);
+  assert.equal(nodes.enterprisePassword.placeholder, 'Enter Wi-Fi password');
   assert.equal(nodes.enterpriseWarning.hidden, false);
   assert.equal(nodes.serverChangedNotice.hidden, true);
   assert.equal(nodes.forgetWifiServer.disabled, true);
@@ -327,9 +328,12 @@ test('a saved enterprise password is only reused for the same network and userna
   assert.equal(nodes.wifiUsername.value, 'alice');
   assert.equal(nodes.enterprisePassword.value, '');
   assert.equal(nodes.enterpriseWarning.hidden, false);
-  assert.match(nodes.enterprisePasswordHint.textContent, /Leave blank/);
+  assert.equal(nodes.enterprisePasswordHint, undefined);
+  assert.equal(nodes.enterprisePassword.placeholder, 'Saved · leave blank to keep');
+  assert.equal(nodes.enterprisePassword.placeholder, nodes.apPassword.placeholder);
   nodes.wifiUsername.value = 'bob';
   await nodes.wifiUsername.listeners.input();
+  assert.equal(nodes.enterprisePassword.placeholder, 'Enter Wi-Fi password');
   await app.submit();
   assert.equal(app.posts.length, 0);
   await app.choose(1);
@@ -339,6 +343,7 @@ test('a saved enterprise password is only reused for the same network and userna
   assert.equal(nodes.enterpriseWarning.hidden, true);
   await app.choose(0);
   assert.equal(nodes.wifiUsername.value, 'alice');
+  assert.equal(nodes.enterprisePassword.placeholder, 'Saved · leave blank to keep');
   await app.submit();
   assert.equal(app.posts[0].body.wifiPassword, '');
   assert.equal(app.posts[0].body.wifiCa, undefined);
@@ -372,7 +377,7 @@ test('a changed server blocks reconnection and forgetting it requires a new pass
   await nodes.forgetWifiServer.listeners.change();
   assert.equal(nodes.enterpriseSetup.open, true);
   assert.equal(nodes.enterpriseWarning.hidden, false);
-  assert.doesNotMatch(nodes.enterprisePasswordHint.textContent, /Leave blank/);
+  assert.equal(nodes.enterprisePassword.placeholder, 'Enter Wi-Fi password');
   await app.submit();
   assert.equal(app.posts.length, 0);
   assert.equal(nodes.enterprisePassword.focused, true);
